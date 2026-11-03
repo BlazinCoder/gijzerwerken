@@ -46,6 +46,7 @@ async function scrollToBottom(page: Page, duration: number) {
     console.log('Starting promo recording...');
 
     const browser = await chromium.launch({
+      chromiumSandbox: true,
       headless: false,
       slowMo: 100,
       args: ['--hide-scrollbars'],
