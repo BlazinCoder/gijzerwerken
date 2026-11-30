@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInView } from "framer-motion";
 
 interface AnimatedCounterProps {
@@ -9,6 +9,16 @@ interface AnimatedCounterProps {
   duration?: number;
 }
 
+// useLayoutEffect geeft in React 18 een waarschuwing tijdens de prerender
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/**
+ * De server-HTML bevat altijd de eindwaarde (crawlers, linkpreviews, no-JS).
+ * Client-side, vóór de eerste paint na hydratie:
+ * - staat de teller al in beeld → hij blijft op de eindwaarde (geen 100 → 0 → 100-flits);
+ * - staat hij buiten beeld → terug naar 0 (onzichtbaar) en optellen zodra hij in beeld komt;
+ * - prefers-reduced-motion → altijd de eindwaarde.
+ */
 export default function AnimatedCounter({
   target,
   suffix = "",
@@ -16,18 +26,21 @@ export default function AnimatedCounter({
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true });
+  const [shouldAnimate, setShouldAnimate] = useState(false);
+
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = el.getBoundingClientRect();
+    const visible = rect.bottom > 0 && rect.top < window.innerHeight;
+    if (visible) return;
+    el.textContent = 0 + suffix;
+    setShouldAnimate(true);
+  }, [suffix]);
 
   useEffect(() => {
-    if (!isInView || !ref.current) return;
-
-    // Skip animation when reduced motion preferred
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (prefersReduced) {
-      ref.current.textContent = target + suffix;
-      return;
-    }
+    if (!shouldAnimate || !isInView || !ref.current) return;
 
     let frameId: number;
     let startTime: number | null = null;
@@ -46,7 +59,7 @@ export default function AnimatedCounter({
 
     frameId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frameId);
-  }, [isInView, target, suffix, duration]);
+  }, [shouldAnimate, isInView, target, suffix, duration]);
 
   return (
     <span
@@ -54,7 +67,7 @@ export default function AnimatedCounter({
       style={{ fontVariantNumeric: "tabular-nums" }}
       className="inline-block min-w-[3ch]"
     >
-      0{suffix}
+      {`${target}${suffix}`}
     </span>
   );
 }
