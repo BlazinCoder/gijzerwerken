@@ -124,9 +124,13 @@ export default function NewestWork() {
               )}
             </p>
           )}
+          {/* Onder md alleen de eerste alinea (anders duwt een lange tekst het grid ver omlaag);
+              de volledige tekst staat achter "Bekijk details". Vanaf md alles. */}
           <div className="mt-4 space-y-3 text-sm text-cream/80 leading-relaxed">
-            {splitParagraphs(newestItem.description).map((para) => (
-              <p key={para}>{para}</p>
+            {splitParagraphs(newestItem.description).map((para, i) => (
+              <p key={para} className={i > 0 ? "hidden md:block" : undefined}>
+                {para}
+              </p>
             ))}
           </div>
 
