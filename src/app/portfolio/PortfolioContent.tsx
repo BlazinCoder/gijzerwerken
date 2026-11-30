@@ -33,8 +33,9 @@ type GridConfig = { classes: string; isLarge: boolean };
  * 2/3/4 kolommen, gap 12 (mobiel) / 20 (md+), rijen van 260px (md+) en 200px (mobiel, min-h).
  * De foto staat met object-cover in de cel: is hij verhoudingsgewijs breder dan de cel, dan bepaalt
  * de celhoogte de benodigde breedte (hoogte × r). Per bereik de zwaarste cel, zodat niets wazig wordt.
+ * `mobileRowH`: hogere mobiele rij dan 200px (de tegel naast het citaatblok) → vaste px-waarde onder md.
  */
-function tileSizes(classes: string, r = 1): string {
+function tileSizes(classes: string, r = 1, mobileRowH?: number): string {
   const colSpan = /(^|\s)col-span-2/.test(classes) ? 2 : 1; // geldt op elk breakpoint
   const rowSpan = classes.includes("md:row-span-2") ? 2 : 1; // alleen vanaf md
   const cellW = (vw: number, cols: number, gap: number) => {
@@ -45,8 +46,43 @@ function tileSizes(classes: string, r = 1): string {
   const mdH = 260 * rowSpan + 20 * (rowSpan - 1);
   const lg = need(cellW(1328, 4, 20), mdH); // grootste lg-cel: container op zijn max (1280)
   const md = need(cellW(1023, 3, 20), mdH);
-  const mobile = Math.max(...[320, 375, 430, 767].map((vw) => need(cellW(vw, 2, 12), 200) / vw));
-  return `(min-width: 1024px) ${lg}px, (min-width: 768px) ${md}px, ${Math.ceil(mobile * 100)}vw`;
+  const mobileVws = [320, 375, 430, 767];
+  const mobile = mobileRowH
+    ? `${Math.max(...mobileVws.map((vw) => need(cellW(vw, 2, 12), mobileRowH)))}px`
+    : `${Math.ceil(Math.max(...mobileVws.map((vw) => need(cellW(vw, 2, 12), 200) / vw)) * 100)}vw`;
+  return `(min-width: 1024px) ${lg}px, (min-width: 768px) ${md}px, ${mobile}`;
+}
+
+// Hoogte van het citaatblok op mobiel (gemeten 30-11-2026: 355px tot 390px breed, lager daarboven).
+// Het rekt de rij op, dus de tegel ernaast heeft met object-cover meer breedte nodig.
+const QUOTE_MOBILE_H = 355;
+const QUOTE_AFTER_INDEX = 7;
+
+/**
+ * Index van de tegel die op mobiel naast het citaatblok staat, of -1. Simuleert de plaatsing van het
+ * mobiele grid (2 kolommen, grid-flow-dense: elk item op de eerste plek vanaf het begin waar het past;
+ * col-span-2 = hele rij). Zo krijgt alleen de echte buurman de hogere rij, ook als de volgorde wijzigt.
+ */
+function quoteNeighbourOnMobile(items: PortfolioItem[]): number {
+  if (items.length <= QUOTE_AFTER_INDEX + 1) return -1;
+  const rows: (number | "quote" | null)[][] = [];
+  const place = (id: number | "quote", span: 1 | 2): number => {
+    for (let r = 0; ; r++) {
+      const row = (rows[r] ??= [null, null]);
+      if (span === 2 ? row[0] === null && row[1] === null : row.includes(null)) {
+        if (span === 2) row[0] = row[1] = id;
+        else row[row.indexOf(null)] = id;
+        return r;
+      }
+    }
+  };
+  let quoteRow = -1;
+  items.forEach((item, i) => {
+    place(i, /(^|\s)col-span-2/.test(getGridConfig(item, i).classes) ? 2 : 1);
+    if (i === QUOTE_AFTER_INDEX) quoteRow = place("quote", 1);
+  });
+  const other = rows[quoteRow]?.find((x) => x !== "quote");
+  return typeof other === "number" ? other : -1;
 }
 
 function getGridConfig(item: PortfolioItem, index: number): GridConfig {
@@ -151,6 +187,7 @@ export default function PortfolioContent() {
         : portfolioItems.filter((item) => item.category === activeCategory),
     [activeCategory]
   );
+  const quoteNeighbour = useMemo(() => quoteNeighbourOnMobile(filteredItems), [filteredItems]);
 
   // Close lightbox when filter changes
   useEffect(() => {
@@ -219,6 +256,7 @@ export default function PortfolioContent() {
         <AnimatePresence mode="popLayout">
           {filteredItems.flatMap((item, index) => {
             const cfg = getGridConfig(item, index);
+            const mobileRowH = index === quoteNeighbour ? QUOTE_MOBILE_H : undefined;
             const elements = [
               <motion.div
                 key={item.id}
@@ -235,14 +273,14 @@ export default function PortfolioContent() {
                 <PortfolioCard
                   item={item}
                   isLarge={cfg.isLarge}
-                  sizes={tileSizes(cfg.classes, imageAspect(item.imageSrc))}
+                  sizes={tileSizes(cfg.classes, imageAspect(item.imageSrc), mobileRowH)}
                   linkToDetail
                   showPreviewButton
                   onClick={() => setLightboxIndex(index)}
                 />
               </motion.div>,
             ];
-            if (index === 7 && filteredItems.length > 8) {
+            if (index === QUOTE_AFTER_INDEX && filteredItems.length > QUOTE_AFTER_INDEX + 1) {
               elements.push(<QuoteCard key="quote-card" />);
             }
             return elements;

@@ -135,10 +135,12 @@ export default function Hero() {
             {/* CSS-vonken (touch) en statische gloeipunten (reduced motion) */}
             <HeroEmbers />
 
-            {/* Logo — bij hover iets groter en warmer */}
+            {/* Logo — bij hover iets groter en warmer. LCP-element van de homepage → hoge prioriteit */}
             <motion.img
               src="/images/logo-white.png"
               alt="Gijzerwerken - Upcycled Metaalkunst Logo"
+              loading="eager"
+              fetchPriority="high"
               className="h-24 sm:h-32 md:h-40 lg:h-56 w-auto mx-auto relative"
               animate={{
                 scale: isHovered ? 1.06 : 1,
