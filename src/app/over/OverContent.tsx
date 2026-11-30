@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import SectionHeader from "@/components/ui/SectionHeader";
 import AnimatedCounter from "@/components/ui/AnimatedCounter";
 import ParallaxImage from "@/components/ui/ParallaxImage";
+import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -13,6 +14,11 @@ const WORKSHOP_IMAGES = [
   { src: "/images/portfolio/eettafel.jpg", alt: "Industriële eettafel" },
   { src: "/images/portfolio/waratah.jpg", alt: "Waratah bloem" },
 ];
+
+const HERO_SRC = "/images/portfolio/gijs-marktkraam.jpg";
+// 3:4-vak met object-cover, md: halve kolom van max-w-6xl (552px); bredere foto → r / 0,75 × zo breed
+const HERO_F = Math.max(1, (imageAspect(HERO_SRC) ?? 0.75) / 0.75);
+const HERO_SIZES = `(min-width: 768px) ${Math.ceil(552 * HERO_F)}px, ${Math.ceil(100 * HERO_F)}vw`;
 
 const FACTS = [
   { display: "2021", label: "Actief sinds" },
@@ -27,11 +33,13 @@ export default function OverContent() {
       <section className="page-top pb-20 px-6">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
           <div className="overflow-hidden rounded-lg aspect-[3/4]">
-            <img
-              src="/images/portfolio/gijs-marktkraam.jpg"
-              alt="Gijs Gonlag bij zijn marktkraam"
-              className="w-full h-full object-cover"
-            />
+            <ResponsivePicture src={HERO_SRC} sizes={HERO_SIZES}>
+              <img
+                src={HERO_SRC}
+                alt="Gijs Gonlag bij zijn marktkraam"
+                className="w-full h-full object-cover"
+              />
+            </ResponsivePicture>
           </div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}

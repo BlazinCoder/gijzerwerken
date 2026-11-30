@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "rm -rf .next",
+    "predev": "rm -rf .next && node scripts/generate-image-variants.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/generate-image-variants.mjs",
     "build": "next build",
+    "images": "node scripts/generate-image-variants.mjs",
     "start": "next start",
     "lint": "next lint",
     "record-promo": "npx tsx scripts/record-promo.ts"

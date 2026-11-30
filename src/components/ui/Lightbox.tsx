@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { splitParagraphs, type PortfolioItem, type Category } from "@/data/portfolio";
 import Loupe from "@/components/ui/Loupe";
+import ResponsivePicture from "@/components/ui/ResponsivePicture";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -169,19 +170,21 @@ export default function Lightbox({
                   />
                 ) : (
                   <AnimatePresence mode="wait">
-                    <motion.img
-                      key={activePhoto}
-                      ref={imgRef}
-                      src={activePhoto}
-                      alt={item.title}
-                      loading="eager"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: fadeDuration, ease: APPLE_EASE }}
-                      className="max-h-full max-w-full rounded-lg object-contain"
-                      onError={() => setImgError(true)}
-                    />
+                    {/* Grootste variant zonder descriptor: de img houdt de intrinsieke maat van het origineel */}
+                    <ResponsivePicture key={activePhoto} src={activePhoto} largest>
+                      <motion.img
+                        ref={imgRef}
+                        src={activePhoto}
+                        alt={item.title}
+                        loading="eager"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: fadeDuration, ease: APPLE_EASE }}
+                        className="max-h-full max-w-full rounded-lg object-contain"
+                        onError={() => setImgError(true)}
+                      />
+                    </ResponsivePicture>
                   </AnimatePresence>
                 )}
               </Loupe>
@@ -215,11 +218,13 @@ export default function Lightbox({
                       aria-label={`Foto ${i + 1} van ${photos.length}`}
                       aria-current={isActive}
                     >
-                      <img
-                        src={src}
-                        alt={`${item.title} - foto ${i + 1}`}
-                        className="h-16 w-16 object-cover"
-                      />
+                      <ResponsivePicture src={src} sizes="64px">
+                        <img
+                          src={src}
+                          alt={`${item.title} - foto ${i + 1}`}
+                          className="h-16 w-16 object-cover"
+                        />
+                      </ResponsivePicture>
                     </button>
                   );
                 })}

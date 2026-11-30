@@ -44,3 +44,7 @@ next-env.d.ts
 
 # audit-screenshots (lokaal)
 /audit/screenshots/
+
+# beeldvarianten (scripts/generate-image-variants.mjs, prebuild/predev)
+/public/varianten/
+/src/data/image-variants.json

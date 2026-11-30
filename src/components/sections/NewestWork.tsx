@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { portfolioItems, splitParagraphs } from "@/data/portfolio";
 import Lightbox from "@/components/ui/Lightbox";
+import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
 
 export default function NewestWork() {
   const reducedMotion = useReducedMotion();
@@ -21,6 +22,10 @@ export default function NewestWork() {
     newestItem.images && newestItem.images.length > 0
       ? newestItem.images
       : [newestItem.imageSrc];
+
+  // Met w-descriptors is de intrinsieke breedte van de img gelijk aan `sizes`. Vanaf md is de foto
+  // maximaal een kolom (≤ 624px) breed en 500px hoog → min(640, 500 × r) is precies de weergavebreedte.
+  const spotlightSizes = `(min-width: 768px) ${Math.min(640, Math.ceil(500 * (imageAspect(newestItem.imageSrc) ?? 4 / 3)))}px, 100vw`;
 
   const openLightbox = (photoIdx: number) => {
     setInitialPhoto(photoIdx);
@@ -84,13 +89,15 @@ export default function NewestWork() {
         >
           {/* Hele foto in beeld: begrensd op kolombreedte én 500px hoogte, met behoud van
               verhouding — een staande foto wordt smaller in plaats van afgekapt. */}
-          <img
-            src={newestItem.imageSrc}
-            alt={newestItem.title}
-            loading="eager"
-            fetchPriority="high"
-            className="block h-auto w-auto max-w-full max-h-[500px] rounded-lg transition-transform duration-700 ease-out group-hover:scale-[1.02]"
-          />
+          <ResponsivePicture src={newestItem.imageSrc} sizes={spotlightSizes}>
+            <img
+              src={newestItem.imageSrc}
+              alt={newestItem.title}
+              loading="eager"
+              fetchPriority="high"
+              className="block h-auto w-auto max-w-full max-h-[500px] rounded-lg transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+            />
+          </ResponsivePicture>
           {/* Verkocht-chip — zelfde stijl als PortfolioCard */}
           {newestItem.isSold && (
             <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-sm bg-rust/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-cream shadow-md backdrop-blur-[2px]">
@@ -164,12 +171,14 @@ export default function NewestWork() {
                     className="relative w-20 h-20 overflow-hidden rounded-md bg-iron-800 transition-all hover:scale-105 focus:outline-none focus:ring-2 focus:ring-copper"
                     aria-label={`Open foto ${photoIdx + 1} van ${newestItem.title}`}
                   >
-                    <img
-                      src={src}
-                      alt=""
-                      loading="lazy"
-                      className="absolute inset-0 w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity"
-                    />
+                    <ResponsivePicture src={src} sizes="80px">
+                      <img
+                        src={src}
+                        alt=""
+                        loading="lazy"
+                        className="absolute inset-0 w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity"
+                      />
+                    </ResponsivePicture>
                   </motion.button>
                 );
               })}

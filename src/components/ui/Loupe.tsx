@@ -168,7 +168,9 @@ export default function Loupe({ src, imgRef, className = "", disabled = false, c
     geoRef.current = {
       img,
       srcAttr: img.getAttribute("src"),
-      url: img.currentSrc || img.src,
+      // De originele JPG (src-attribuut), niet currentSrc: dat kan een kleine WebP-variant zijn
+      // (ResponsivePicture) en die wordt wazig bij 2×/3×. Laadt pas zodra de zoommodus aan staat.
+      url: img.src,
       drawn,
       visible,
     };

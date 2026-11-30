@@ -10,6 +10,7 @@ import {
 } from "framer-motion";
 import type { ProcessStep } from "@/data/portfolio";
 import SectionHeader from "@/components/ui/SectionHeader";
+import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
 
 interface MaakProcesProps {
   steps: ProcessStep[];
@@ -30,25 +31,33 @@ function ProcesFoto({
   paired: boolean;
 }) {
   const [imgError, setImgError] = useState(false);
+  // Paar: 3:4-cel met object-cover in een 2-koloms raster binnen max-w-3xl (cel ≤ 372px);
+  // een bredere foto heeft dan r / 0,75 × de celbreedte nodig. Los: max-w-xl (576px), hele foto.
+  const f = paired ? Math.max(1, (imageAspect(src) ?? 0.75) / 0.75) : 1;
+  const sizes = paired
+    ? `(min-width: 768px) ${Math.ceil(372 * f)}px, ${Math.ceil(100 * f)}vw`
+    : "(min-width: 640px) 576px, 100vw";
   return (
     <div className="relative overflow-hidden rounded-lg">
       {imgError ? (
         <div className="aspect-[3/4] w-full bg-iron-800" />
       ) : (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          className={
-            paired ? "aspect-[3/4] w-full object-cover" : "h-auto w-full"
-          }
-          style={
-            OBJECT_POSITION[src]
-              ? { objectPosition: OBJECT_POSITION[src] }
-              : undefined
-          }
-          onError={() => setImgError(true)}
-        />
+        <ResponsivePicture src={src} sizes={sizes}>
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            className={
+              paired ? "aspect-[3/4] w-full object-cover" : "h-auto w-full"
+            }
+            style={
+              OBJECT_POSITION[src]
+                ? { objectPosition: OBJECT_POSITION[src] }
+                : undefined
+            }
+            onError={() => setImgError(true)}
+          />
+        </ResponsivePicture>
       )}
       {/* Randen lossen op in de iron-900 achtergrond — inset shadow, geen mask (Safari) */}
       <div

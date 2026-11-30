@@ -12,6 +12,7 @@ import {
 import PortfolioCard from "@/components/ui/PortfolioCard";
 import Lightbox from "@/components/ui/Lightbox";
 import NewestWork from "@/components/sections/NewestWork";
+import { imageAspect } from "@/components/ui/ResponsivePicture";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -26,6 +27,27 @@ const FILTER_OPTIONS: { value: FilterCategory; label: string }[] = [
 ];
 
 type GridConfig = { classes: string; isLarge: boolean };
+
+/**
+ * `sizes` voor een rastertegel, uit de geometrie van het grid hieronder: max-w-7xl (1280) binnen px-6,
+ * 2/3/4 kolommen, gap 12 (mobiel) / 20 (md+), rijen van 260px (md+) en 200px (mobiel, min-h).
+ * De foto staat met object-cover in de cel: is hij verhoudingsgewijs breder dan de cel, dan bepaalt
+ * de celhoogte de benodigde breedte (hoogte × r). Per bereik de zwaarste cel, zodat niets wazig wordt.
+ */
+function tileSizes(classes: string, r = 1): string {
+  const colSpan = /(^|\s)col-span-2/.test(classes) ? 2 : 1; // geldt op elk breakpoint
+  const rowSpan = classes.includes("md:row-span-2") ? 2 : 1; // alleen vanaf md
+  const cellW = (vw: number, cols: number, gap: number) => {
+    const col = (Math.min(vw - 48, 1280) - gap * (cols - 1)) / cols;
+    return col * colSpan + gap * (colSpan - 1);
+  };
+  const need = (w: number, h: number) => Math.ceil(Math.max(w, h * r));
+  const mdH = 260 * rowSpan + 20 * (rowSpan - 1);
+  const lg = need(cellW(1328, 4, 20), mdH); // grootste lg-cel: container op zijn max (1280)
+  const md = need(cellW(1023, 3, 20), mdH);
+  const mobile = Math.max(...[320, 375, 430, 767].map((vw) => need(cellW(vw, 2, 12), 200) / vw));
+  return `(min-width: 1024px) ${lg}px, (min-width: 768px) ${md}px, ${Math.ceil(mobile * 100)}vw`;
+}
 
 function getGridConfig(item: PortfolioItem, index: number): GridConfig {
   if (item.category === "bloemen" && item.featured) {
@@ -213,6 +235,7 @@ export default function PortfolioContent() {
                 <PortfolioCard
                   item={item}
                   isLarge={cfg.isLarge}
+                  sizes={tileSizes(cfg.classes, imageAspect(item.imageSrc))}
                   linkToDetail
                   showPreviewButton
                   onClick={() => setLightboxIndex(index)}

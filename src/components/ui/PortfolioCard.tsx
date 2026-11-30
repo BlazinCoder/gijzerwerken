@@ -4,6 +4,7 @@ import { useRef, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { PortfolioItem, Category } from "@/data/portfolio";
+import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
 
 const CATEGORY_GRADIENTS: Record<Category, string> = {
   sculpturen: "from-iron-700 via-iron-800 to-copper-dark",
@@ -17,6 +18,14 @@ interface PortfolioCardProps {
   isLarge?: boolean;
   linkToDetail?: boolean;
   showPreviewButton?: boolean;
+  /** `sizes` voor de foto; standaard: vierkante kaart in een 1-/3-koloms raster (max-w-6xl, "Meer werk") */
+  sizes?: string;
+}
+
+/** Vierkante cel met object-cover: een liggende foto heeft r × de celbreedte nodig. */
+function squareCardSizes(r = 1): string {
+  const f = Math.max(1, r);
+  return `(min-width: 1184px) ${Math.ceil(368 * f)}px, (min-width: 768px) ${Math.ceil(34 * f)}vw, ${Math.ceil(100 * f)}vw`;
 }
 
 export default function PortfolioCard({
@@ -25,6 +34,7 @@ export default function PortfolioCard({
   isLarge = false,
   linkToDetail = false,
   showPreviewButton = false,
+  sizes,
 }: PortfolioCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [enableTilt, setEnableTilt] = useState(false);
@@ -86,14 +96,19 @@ export default function PortfolioCard({
           className={`h-full w-full bg-gradient-to-br ${CATEGORY_GRADIENTS[item.category]} ${imageHoverClasses}`}
         />
       ) : (
-        <img
+        <ResponsivePicture
           src={item.imageSrc}
-          alt={item.title}
-          loading="lazy"
-          className={`h-full w-full object-cover ${imageHoverClasses}`}
-          style={item.cardPosition ? { objectPosition: item.cardPosition } : undefined}
-          onError={() => setImgError(true)}
-        />
+          sizes={sizes ?? squareCardSizes(imageAspect(item.imageSrc))}
+        >
+          <img
+            src={item.imageSrc}
+            alt={item.title}
+            loading="lazy"
+            className={`h-full w-full object-cover ${imageHoverClasses}`}
+            style={item.cardPosition ? { objectPosition: item.cardPosition } : undefined}
+            onError={() => setImgError(true)}
+          />
+        </ResponsivePicture>
       )}
 
       {/* Status-chips — linksboven, want de preview-knop bezet rechtsboven */}

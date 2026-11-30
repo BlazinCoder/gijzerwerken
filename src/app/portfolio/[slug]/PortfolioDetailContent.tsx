@@ -13,6 +13,7 @@ import PortfolioCard from "@/components/ui/PortfolioCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import MaakProces from "@/components/sections/MaakProces";
 import Loupe from "@/components/ui/Loupe";
+import ResponsivePicture from "@/components/ui/ResponsivePicture";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -92,20 +93,26 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
                 {imgError ? (
                   <div className="h-[60vh] w-full bg-gradient-to-br from-iron-700 via-iron-800 to-copper-dark" />
                 ) : (
-                  <motion.img
+                  // Kolom: lg = (max-w-6xl − px-4 − gap-12) / 2 = 552px, daaronder vrijwel de volle breedte
+                  <ResponsivePicture
                     key={images[activeIdx]}
-                    ref={imgRef}
                     src={images[activeIdx]}
-                    alt={`${item.title} — foto ${activeIdx + 1} van ${images.length}`}
-                    loading="eager"
-                    fetchPriority="high"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="mx-auto max-h-[70vh] w-full object-contain"
-                    onError={() => setImgError(true)}
-                  />
+                    sizes="(min-width: 1024px) 552px, 100vw"
+                  >
+                    <motion.img
+                      ref={imgRef}
+                      src={images[activeIdx]}
+                      alt={`${item.title} — foto ${activeIdx + 1} van ${images.length}`}
+                      loading="eager"
+                      fetchPriority="high"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="mx-auto max-h-[70vh] w-full object-contain"
+                      onError={() => setImgError(true)}
+                    />
+                  </ResponsivePicture>
                 )}
               </AnimatePresence>
             </Loupe>
@@ -124,12 +131,14 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
                         : "ring-1 ring-iron-700 opacity-70 hover:opacity-100"
                     }`}
                   >
-                    <img
-                      src={src}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
+                    <ResponsivePicture src={src} sizes="80px">
+                      <img
+                        src={src}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </ResponsivePicture>
                   </button>
                 ))}
               </div>

@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
+import ResponsivePicture from "@/components/ui/ResponsivePicture";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -92,11 +93,14 @@ function TimelineStep({
           }`}
         >
           {step.imageSrc ? (
-            <img
-              src={step.imageSrc}
-              alt={step.title}
-              className="w-full h-full object-contain"
-            />
+            // 4:3-vak met object-contain, md: halve kolom van max-w-5xl (≤ 488px)
+            <ResponsivePicture src={step.imageSrc} sizes="(min-width: 768px) 488px, 100vw">
+              <img
+                src={step.imageSrc}
+                alt={step.title}
+                className="w-full h-full object-contain"
+              />
+            </ResponsivePicture>
           ) : (
             <div className={`w-full h-full bg-gradient-to-br ${step.gradient}`} />
           )}
