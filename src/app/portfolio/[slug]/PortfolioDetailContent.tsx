@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   CATEGORY_LABELS,
   portfolioItems,
+  splitParagraphs,
   type PortfolioItem,
 } from "@/data/portfolio";
 import PortfolioCard from "@/components/ui/PortfolioCard";
@@ -155,22 +156,34 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
               <span className="inline-block rounded-full border border-copper/30 bg-copper/10 px-4 py-1 text-sm text-copper">
                 {CATEGORY_LABELS[item.category]}
               </span>
+              {item.showNewBadge && (
+                <span className="inline-block rounded-sm bg-copper/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-iron-900 shadow-md backdrop-blur-[2px]">
+                  Nieuw
+                </span>
+              )}
               {item.isSold && (
                 <span className="inline-block rounded-sm bg-rust/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-cream shadow-md backdrop-blur-[2px]">
                   Verkocht
                 </span>
               )}
+              {item.auction && (
+                <span className="inline-block rounded-sm bg-iron-900/80 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-copper-light ring-1 ring-copper/50 shadow-md backdrop-blur-[2px]">
+                  {item.auction.chip}
+                </span>
+              )}
             </motion.div>
 
             {item.description && (
-              <motion.p
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.26, ease: APPLE_EASE }}
-                className="mt-6 max-w-prose text-base md:text-lg leading-relaxed text-cream/80"
+                className="mt-6 max-w-prose space-y-4 text-base md:text-lg leading-relaxed text-cream/80"
               >
-                {item.description}
-              </motion.p>
+                {splitParagraphs(item.description).map((para) => (
+                  <p key={para}>{para}</p>
+                ))}
+              </motion.div>
             )}
 
             <motion.dl
@@ -201,7 +214,23 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
               transition={{ duration: 0.6, delay: 0.42, ease: APPLE_EASE }}
               className="mt-10"
             >
-              {item.isSold ? (
+              {item.auction ? (
+                <>
+                  <p className="text-sm md:text-base text-cream/70">
+                    {item.auction.status}
+                  </p>
+                  {item.auction.url && (
+                    <a
+                      href={item.auction.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex items-center rounded-lg bg-copper px-6 py-3 font-semibold text-iron-900 transition-colors hover:bg-copper-light"
+                    >
+                      Bied mee of doneer →
+                    </a>
+                  )}
+                </>
+              ) : item.isSold ? (
                 <>
                   <p className="text-sm md:text-base text-cream/70">
                     Dit werk is verkocht — maar Gijs maakt graag een vergelijkbaar

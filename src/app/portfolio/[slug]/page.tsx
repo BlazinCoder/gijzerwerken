@@ -16,7 +16,8 @@ export function generateStaticParams() {
 
 function buildDescription(item: PortfolioItem): string {
   if (item.description) {
-    const trimmed = item.description.trim();
+    // Alinea-scheidingen ("\n\n") horen niet in een meta-description.
+    const trimmed = item.description.replace(/\s+/g, " ").trim();
     return trimmed.length > 140 ? `${trimmed.slice(0, 140)}…` : trimmed;
   }
   return `${item.title}: ${CATEGORY_LABELS[item.category]} van gerecycled metaal door Gijs Gonlag, metaalkunstenaar uit Schiedam.`;

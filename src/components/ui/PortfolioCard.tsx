@@ -96,11 +96,25 @@ export default function PortfolioCard({
         />
       )}
 
-      {/* Verkocht-chip — linksboven, want de preview-knop bezet rechtsboven */}
-      {item.isSold && (
-        <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-sm bg-rust/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-cream shadow-md backdrop-blur-[2px]">
-          Verkocht
-        </span>
+      {/* Status-chips — linksboven, want de preview-knop bezet rechtsboven */}
+      {(item.isSold || item.showNewBadge || item.auction) && (
+        <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
+          {item.showNewBadge && (
+            <span className="rounded-sm bg-copper/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-iron-900 shadow-md backdrop-blur-[2px]">
+              Nieuw
+            </span>
+          )}
+          {item.isSold && (
+            <span className="rounded-sm bg-rust/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-cream shadow-md backdrop-blur-[2px]">
+              Verkocht
+            </span>
+          )}
+          {item.auction && (
+            <span className="rounded-sm bg-iron-900/80 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-copper-light ring-1 ring-copper/50 shadow-md backdrop-blur-[2px]">
+              {item.auction.chip}
+            </span>
+          )}
+        </div>
       )}
 
       {/* Preview (lightbox) button */}

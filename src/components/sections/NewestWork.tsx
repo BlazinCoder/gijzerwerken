@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { portfolioItems } from "@/data/portfolio";
+import { portfolioItems, splitParagraphs } from "@/data/portfolio";
 import Lightbox from "@/components/ui/Lightbox";
 
 export default function NewestWork() {
@@ -79,15 +79,17 @@ export default function NewestWork() {
           {...slideLeft}
           type="button"
           onClick={() => openLightbox(0)}
-          className="group relative block w-full bg-iron-800 rounded-lg overflow-hidden focus:outline-none focus:ring-2 focus:ring-copper"
+          className="group relative block w-fit max-w-full justify-self-center bg-iron-800 rounded-lg overflow-hidden focus:outline-none focus:ring-2 focus:ring-copper"
           aria-label={`Open ${newestItem.title} in lightbox`}
         >
+          {/* Hele foto in beeld: begrensd op kolombreedte én 500px hoogte, met behoud van
+              verhouding — een staande foto wordt smaller in plaats van afgekapt. */}
           <img
             src={newestItem.imageSrc}
             alt={newestItem.title}
             loading="eager"
             fetchPriority="high"
-            className="w-full max-h-[500px] object-cover rounded-lg transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+            className="block h-auto w-auto max-w-full max-h-[500px] rounded-lg transition-transform duration-700 ease-out group-hover:scale-[1.02]"
           />
           {/* Verkocht-chip — zelfde stijl als PortfolioCard */}
           {newestItem.isSold && (
@@ -104,9 +106,29 @@ export default function NewestWork() {
           <p className="mt-2 text-sm tracking-widest uppercase text-copper">
             {newestItem.material}
           </p>
-          <p className="mt-4 text-sm text-cream/80 leading-relaxed">
-            {newestItem.description}
-          </p>
+          {newestItem.auction && (
+            <p className="mt-3 text-sm text-copper-light">
+              {newestItem.auction.status}
+              {newestItem.auction.url && (
+                <>
+                  {" · "}
+                  <a
+                    href={newestItem.auction.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 hover:text-cream"
+                  >
+                    Bied mee of doneer
+                  </a>
+                </>
+              )}
+            </p>
+          )}
+          <div className="mt-4 space-y-3 text-sm text-cream/80 leading-relaxed">
+            {splitParagraphs(newestItem.description).map((para) => (
+              <p key={para}>{para}</p>
+            ))}
+          </div>
 
           <button
             type="button"

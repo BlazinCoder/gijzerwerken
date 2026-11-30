@@ -3,7 +3,7 @@
 import { useEffect, useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import type { PortfolioItem, Category } from "@/data/portfolio";
+import { splitParagraphs, type PortfolioItem, type Category } from "@/data/portfolio";
 import Loupe from "@/components/ui/Loupe";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
@@ -232,9 +232,11 @@ export default function Lightbox({
             <h2 className="font-playfair text-2xl text-cream md:text-3xl">
               {item.title}
             </h2>
-            <p className="text-sm leading-relaxed text-cream/80 md:text-base">
-              {item.description}
-            </p>
+            <div className="space-y-3 text-sm leading-relaxed text-cream/80 md:text-base">
+              {splitParagraphs(item.description).map((para) => (
+                <p key={para}>{para}</p>
+              ))}
+            </div>
             <div className="flex flex-col gap-1">
               <span className="text-xs uppercase tracking-widest text-copper">
                 {item.material}

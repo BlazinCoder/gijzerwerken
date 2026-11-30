@@ -13,10 +13,18 @@ export type ProcessStep = {
   video?: { src: string; poster: string }; // óf een video (muted loop, "levende foto")
 };
 
+// Veilingstuk: vervangt beschikbaar/verkocht en de koop-CTA door een status.
+export type Auction = {
+  status: string; // volledige statusregel, bv "Veiling t.b.v. KWF · Nock Nock art fair, 4–7 maart 2027"
+  chip: string; // korte chip op de kaart, bv "Veiling · KWF"
+  url?: string; // actiepagina (bieden/doneren); leeg = geen link renderen
+};
+
 export interface PortfolioItem {
   id: string;
   title: string;
   category: Category;
+  // Alinea's scheiden met een lege regel ("\n\n"); elke alinea wordt een eigen <p>.
   description: string;
   imageSrc: string;
   featured: boolean;
@@ -24,12 +32,18 @@ export interface PortfolioItem {
   material: string;
   // Optional gallery — when present, images[0] must equal imageSrc.
   images?: string[];
+  // Spotlight ("Nieuwste werk" bovenaan /portfolio). Alleen dat — geen badge. Eén item tegelijk.
   isNew?: boolean;
+  // "Nieuw"-chip op de kaart en de detailpagina. Los van de spotlight.
+  showNewBadge?: boolean;
   isSold?: boolean;
+  // Veilingstuk: status i.p.v. beschikbaar/verkocht, geen koop-CTA.
+  auction?: Auction;
   // CSS object-position voor de kaart-crop — zet het onderwerp centraal in het frame.
   cardPosition?: string;
-  // Celvorm-override in de bento-grid — match de foto-oriëntatie (liggend=wide, staand=tall).
-  gridCell?: "wide" | "tall";
+  // Celvorm-override in de bento-grid — match de foto-oriëntatie (liggend=wide, staand=tall,
+  // large=2×2). Alleen voor featured bloemen; pint de cel los van de positie in de lijst.
+  gridCell?: "wide" | "tall" | "large";
   // Grotere cel buiten de bloemen-bento om — geeft een item een hoge cel (row-span-2).
   gridSize?: "tall";
   // Optional making-of story, rendered on the detail page when present.
@@ -38,6 +52,34 @@ export interface PortfolioItem {
 
 export const portfolioItems: PortfolioItem[] = [
   {
+    id: "pioenroos",
+    title: "Pioenroos",
+    category: "bloemen",
+    description:
+      "Deze pioenroos is geïnspireerd op de pioenrozen in de voortuin van mijn ouders. Elk voorjaar bloeien ze daar vol en groot, en dat wilde ik vastleggen in metaal.\n\nDe bloembladen zijn van koper. Elk blad heb ik met de hand in vorm gehamerd, dus geen blad is hetzelfde. Het hart is van messing. De bladeren aan de stengel zijn van roestvaststaal en zitten aan stelen van betonijzer.\n\nDe stengel groeit uit een oude melkbus, net als een echte plant uit de grond. Zo krijgt oud metaal een nieuw leven.",
+    imageSrc: "/images/portfolio/pioenroos.jpg",
+    featured: true,
+    showNewBadge: true,
+    gridCell: "tall",
+    material: "Koper, messing, RVS, betonijzer & oude melkbus",
+    images: [
+      "/images/portfolio/pioenroos.jpg",
+      "/images/portfolio/pioenroos-2.jpg",
+      "/images/portfolio/pioenroos-3.jpg",
+    ],
+    process: [
+      {
+        caption: "De bloemkop in wording op de lastafel.",
+        images: ["/images/proces/pioenroos/stap-1.jpg"],
+      },
+      {
+        caption:
+          "De bloem op haar steel van betonijzer in de werkplaats, met de blauwe waterlelies aan de wand.",
+        images: ["/images/proces/pioenroos/stap-2.jpg"],
+      },
+    ],
+  },
+  {
     id: "musa-basjoo",
     title: "Musa Basjoo",
     category: "bloemen",
@@ -45,6 +87,7 @@ export const portfolioItems: PortfolioItem[] = [
       "Musa basjoo, één leven, volledig gegeven, dan doorgegeven. Elk koperen blad is met de hand gemaakt, en geen twee zijn hetzelfde in maat of vorm. Net als echte bladeren. Samen vormen ze een plant van bijna twee meter hoog. Deze plant heeft geen stam. Hij is gemaakt van opgerolde bladeren die vanuit het midden omhoog openen, laag na laag. Nieuwe bladeren groeien, oude verwelken en sterven af, en dan begint het allemaal opnieuw.",
     imageSrc: "/images/portfolio/musa-basjoo/musa-basjoo.jpg",
     featured: true,
+    gridCell: "large",
     material: "Koper",
     images: [
       "/images/portfolio/musa-basjoo/musa-basjoo.jpg",
@@ -61,6 +104,7 @@ export const portfolioItems: PortfolioItem[] = [
       "De anthurium is een tropische bloem uit de warme regenwouden van Midden- en Zuid-Amerika. Deze is gemaakt van oude metalen: het schutblad gedreven uit het koper van een oude boiler, de steel en kolf uit oud staal, de voet uit het messing van een drumbekken. Waar de vlam het koper raakte, bleef een regenboog achter. Oude materialen, nieuw leven — een bloem die altijd bloeit.",
     imageSrc: "/images/portfolio/anthurium.jpg",
     featured: true,
+    gridCell: "wide",
     material: "Koper, staal & messing",
     images: [
       "/images/portfolio/anthurium.jpg",
@@ -312,7 +356,6 @@ export const portfolioItems: PortfolioItem[] = [
       "De Egyptenaren geloofden dat de zon uit een bloem werd geboren. De blauwe waterlelie, Nymphaea caerulea, opgekomen uit het donkere oerwater. De bloem kwam uit de modder en bloeide zuiver op, een teken van groei en verlichting. Ze opent bij zonsopgang en sluit bij zonsondergang, elke dag opnieuw. Zo werd ze de bloem van Ra, de Egyptische zonnegod die elke ochtend opnieuw geboren wordt. Deze twee blauwe waterlelies zijn gemaakt van hergebruikte materialen die een tweede leven kregen. De bladeren zijn van rood koper, de bloemen van RVS en de harten van messing. Alles met de hand gemaakt.",
     imageSrc: "/images/portfolio/blauwe-waterlelies.jpg",
     featured: false,
-    isNew: true,
     cardPosition: "44% 50%",
     dimensions: "80 × 40 cm",
     material: "Rood koper, RVS, messing",
@@ -351,6 +394,24 @@ export const portfolioItems: PortfolioItem[] = [
         images: ["/images/proces/blauwe-waterlelies/stap-7.jpg"],
       },
     ],
+  },
+  {
+    id: "het-lint",
+    title: "Het Lint",
+    category: "sculpturen",
+    description:
+      "Bijna iedereen kent wel iemand. Een ouder, een partner, een kind, een vriend. Of misschien ben jij het zelf.\n\nElke kleur in dit lint staat voor een andere vorm van kanker. Ik heb ze bewust samengebracht in één stuk, omdat geen enkele vorm minder zwaar is dan de andere. Een teken van steun, herinnering en hoop dat blijft.\n\nOp de Nock Nock art fair in Amsterdam (4–7 maart 2027) gaat dit lint naar de hoogste bieder. Elke euro gaat rechtstreeks naar KWF Kankerbestrijding, voor onderzoek en betere zorg. Een officiële actiepagina volgt binnenkort, zodat je ook zelf kunt bieden of doneren.",
+    imageSrc: "/images/portfolio/het-lint.jpg",
+    featured: false,
+    isNew: true,
+    gridSize: "tall",
+    material: "Staal",
+    auction: {
+      status: "Veiling t.b.v. KWF · Nock Nock art fair, 4–7 maart 2027",
+      chip: "Veiling · KWF",
+      url: "",
+    },
+    images: ["/images/portfolio/het-lint.jpg"],
   },
   {
     id: "paua",
@@ -598,6 +659,13 @@ export const portfolioItems: PortfolioItem[] = [
     ],
   },
 ];
+
+export function splitParagraphs(text: string): string[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
 
 export function getPortfolioItemBySlug(slug: string): PortfolioItem | undefined {
   return portfolioItems.find((item) => item.id === slug);
