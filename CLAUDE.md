@@ -17,9 +17,9 @@ Portfoliowebsite voor Gijs Gonlag, metaalkunstenaar uit Schiedam. Upcycled metaa
 ## Deployment
 
 ### Cloudflare Pages
-- **Build command:** `npm run build`
+- **Build command:** `npm run build` (draait eerst `prebuild` = beeldvarianten met sharp, zie "Beeldvarianten")
 - **Build output directory:** `out`
-- **Node.js version:** 18
+- **Node.js version:** 20 (`NODE_VERSION`; volgens Luke 30-11-2026)
 - Push naar `main` → automatische deploy
 - 404.html wordt automatisch geserved door Cloudflare Pages
 
@@ -72,7 +72,7 @@ src/
 │   │   ├── page.tsx          # Server component met metadata
 │   │   └── ProcesContent.tsx # Client: tijdlijn
 │   └── contact/
-│       ├── page.tsx          # Server component met metadata + JSON-LD
+│       ├── page.tsx          # Server component met metadata (JSON-LD staat in de root layout)
 │       └── ContactContent.tsx # Client: formulier + info
 ├── components/
 │   ├── layout/
@@ -88,7 +88,8 @@ src/
 │   │   ├── Lightbox.tsx      # Fullscreen viewer met keyboard nav (portal naar body)
 │   │   ├── Loupe.tsx         # Opt-in vergrootglas (2×/3×) voor detailpagina + Lightbox
 │   │   ├── SectionHeader.tsx # Herbruikbare sectie-titel met copper underline
-│   │   ├── AnimatedCounter.tsx # Telt op bij scroll-into-view
+│   │   ├── AnimatedCounter.tsx # Eindwaarde in de HTML; telt pas op als hij bij het laden buiten beeld stond
+│   │   ├── ResponsivePicture.tsx # <picture> met WebP-srcset rond een bestaande <img>; manifest via env
 │   │   ├── ParallaxImage.tsx # Gradient placeholder met parallax
 │   │   └── ContactForm.tsx   # Formulier met validatie, Formspree submit
 │   └── three/
@@ -96,10 +97,14 @@ src/
 │       ├── HeroEmbers.tsx    # CSS: 12 vonkjes rond het logo (touch) / 7 statische gloeipunten (reduced motion)
 │       └── ForgeSparks.tsx   # CSS-vonken op de achtergrond van alle pagina's (vaste seed)
 ├── data/
-│   └── portfolio.ts          # PortfolioItem type + demo data + categorieën
+│   ├── portfolio.ts          # PortfolioItem type + demo data + categorieën
+│   └── image-variants.json   # GEGENEREERD (gitignored): manifest van de beeldvarianten
 └── public/
     ├── robots.txt
-    └── sitemap.xml
+    ├── sitemap.xml
+    └── varianten/            # GEGENEREERD (gitignored): WebP-varianten, spiegelt de paden onder public/
+scripts/
+└── generate-image-variants.mjs # prebuild/predev: JPG → WebP-varianten + manifest
 ```
 
 ## Conventies
@@ -121,17 +126,29 @@ src/
 - Framer `animate` met `scale`/`x`/`y` op een element met Tailwind `-translate-*`: de translate verdwijnt (Framer zet een inline `transform`). Centreren dan via `style={{ x: "-50%", y: "-50%" }}`
 - Hero-interactie alleen met een echte muis (`onPointerEnter` + `pointerType === "mouse"`): een tik op touch doet niets
 - Vonken-tijd altijd in seconden (`delta` uit `useFrame`), nooit per frame
+- Foto's (JPG uit `public/`) altijd via `ResponsivePicture` om de `<img>` heen, met een `sizes` die past bij de plek (zie "Beeldvarianten")
+
+## Beeldvarianten
+- **Hoe ze ontstaan:** `scripts/generate-image-variants.mjs` draait als `prebuild` (dus ook in de Cloudflare-build) en in `predev` (na `rm -rf .next`); los: `npm run images`. Het scant elke `.jpg/.jpeg/.JPG/.JPEG` onder `public/` (ook met spaties in de naam), behalve `public/varianten/` en de lokale back-upmap `public/images/portfolio/originals/`.
+- **Wat het maakt:** WebP q82 (smartSubsample, EXIF-oriëntatie, ICC-profiel behouden) op 480/800/1200/1600 px breed, nooit breder dan het origineel; een stap boven 90% van de originele breedte vervalt, het origineel is dan de bovenste variant. Uitvoer: `public/varianten/<pad zonder extensie>-<breedte>.webp` (`/images/portfolio/pioenroos.jpg` → `/varianten/images/portfolio/pioenroos-800.webp`). Is een WebP niet kleiner dan de JPG (al zwaar gecomprimeerde WhatsApp-foto's), dan vervalt hij en staat de originele JPG met zijn breedte in de srcset (`j` in het manifest; nu o.a. Het Lint, smoker).
+- **Manifest:** `src/data/image-variants.json` = `{ "/images/…jpg": { w: [breedtes], r: breedte/hoogte, j? } }`. `next.config.mjs` leest het in als `process.env.IMAGE_VARIANTS`. Ontbreekt het (verse clone, `npx next build` zonder prebuild), dan geven typecheck en build alleen een waarschuwing en rendert `ResponsivePicture` de kale `<img>`.
+- **Controle:** het script stopt de build (exit 1) als een JPG na afloop niet al zijn varianten heeft, of als twee bronnen op dezelfde variantnaam uitkomen (`a.jpg` + `a.JPG`).
+- **Varianten en manifest staan in `.gitignore`**: niet committen, ze worden bij elke build opnieuw gemaakt (~12 s voor alles; lokaal incrementeel). Originele JPG's blijven de fallback én de OG-images.
+- **`ResponsivePicture`:** `<picture class="contents">` + `<source type="image/webp" srcSet sizes>` rond de bestaande img, die zijn JPG-src, alt, loading, onError, ref en crops houdt. In `AnimatePresence` de `key` op `ResponsivePicture` zetten. **Valkuil:** met w-descriptors wordt de intrinsieke breedte van de img gelijk aan `sizes` — bij `w-auto`/`h-auto` (spotlight, Lightbox) moet `sizes` ≥ de weergavebreedte zijn, of gebruik `largest` (Lightbox: grootste variant zonder descriptor). Rastertegels rekenen `sizes` uit de celmaat én de beeldverhouding (`tileSizes` in PortfolioContent), want bij object-cover heeft een liggende foto in een hoge cel hoogte × r aan breedte nodig.
+- **Vergrootglas** gebruikt de originele JPG (`img.src`), niet `currentSrc`: een kleine variant wordt wazig bij 2×/3×. Laadt pas als de zoommodus aan gaat.
+- **Nieuw werk toevoegen:** JPG in `public/images/…` zetten zoals altijd (langste zijde ≤ 1600 px) en in `portfolio.ts` verwijzen. Verder niets: de build maakt de varianten. Lokaal zie je ze na `npm run dev` of `npm run images`. Een nieuwe plek waar foto's getoond worden: `ResponsivePicture` eromheen met een passende `sizes`.
+
 ## SEO
 - Per-pagina unieke `title` + `description` + OpenGraph tags
 - Root layout: `metadataBase` voor absolute OG URL resolutie
-- Contact pagina: LocalBusiness JSON-LD schema
+- LocalBusiness JSON-LD in de **root layout** (precies één keer op elke pagina); homepage heeft daarnaast een `WebSite`-schema (name + url)
 - `public/robots.txt` + `public/sitemap.xml` (handmatig, 28 URL's)
 - Detailpagina's sturen JSON-LD `CreativeWork` uit, **geen** `Product`/`offers`/`availability` — er wordt niets via de site verkocht
 - Favicon: SVG in `src/app/icon.svg`
 
 ## Besluiten (Luke)
 - **/shop is verwijderd (2026-10-06).** De route, ShopCard en `data/shop.ts` staan alleen nog in de git-geschiedenis (laatste versie: tag `checkpoint-voor-ronde-1`). `/shop` geeft de 404-pagina.
-- **Stem:** beschrijvingen van werken en citaten van Gijs in de ik-vorm. Overige site-teksten (Over, Proces, UI) in de derde persoon over Gijs. "We" wordt niet gebruikt. *(Nog doorvoeren in de tekstronde.)*
+- **Stem:** beschrijvingen van werken en citaten van Gijs in de ik-vorm. Overige site-teksten (Over, Proces, UI) in de derde persoon over Gijs. "We" wordt niet gebruikt. *("We" is sinds 30-11-2026 overal weg; de rest van de derde persoon nog doorvoeren in de tekstronde.)*
 - **Koppen:** Nederlandse schrijfwijze, alleen een hoofdletter aan het begin ("Het maakproces"). *(Nog doorvoeren.)*
 - **Noodventiel i18n:** ontbreekt een EN-vertaling, dan toont de pagina tijdelijk de NL-tekst met `noindex`, en geeft de build een waarschuwing in plaats van een fout. *(Voor de i18n-ronde.)*
 - **Aambeeld-silhouet bij hover op het hero-logo: weg** (ronde 1).
@@ -184,6 +201,8 @@ src/
 - **2026-10-06:** Ronde 1 uit `audit/AUDIT-2026-10.md` (rollback-tag `checkpoint-voor-ronde-1`). **Vonken (Deel C):** SparkParticles herbouwd binnen R3F (optie A). Ronde vonken via een radiale CanvasTexture als `map`, grootte per vonk via `onBeforeCompile` (`gl_PointSize = size * aSize`), alles in `delta`-seconden. Ambient 30/35/25 met sinusdrift, twinkeling en fade-in na reset; muis-afstoting per diepte omgerekend (straal 1,2, 0,15/s). Burst-pool van 105: intro 70 op 700 ms, hover 35 met een eigen cooldown van 2 s tussen hover-bursts (de intro telt niet mee, anders kan hover vóór de doorsturing op 2 s nooit vuren). Kegel ±65° omhoog met zwaartekracht en luchtweerstand, levensduur 0,5–0,9 s, kleur wit-goud → goud → koper, zacht uitdoven. Burst-maten staan in **logobreedtes** en worden per vonk naar de diepte omgerekend, zodat de reikwijdte op elk scherm ±1,5× de logobreedte blijft. Mobiel/touch: geen WebGL, alleen `HeroEmbers` (CSS). Reduced motion: 7 statische gloeipunten. De zichtbaarheid loopt via media queries, dus de prerender klopt al. Hover: logo ×1,06, brightness 1,12. Ring, amberflits en aambeeld zijn weg. De logo-gloed ademt 5 s ±4 %. **Gevonden en gefixt:** de logo-gloed stond sinds sprint 5 rechtsonder naast het logo, omdat Framer's `scale`-animatie de Tailwind-translate overschreef. De intro-gloed van PageTransition is weg op `/` (`usePathname`); de transition zelf is verder ongewijzigd. Hero `h-[100svh]`, scrollpijl weg. **Quick wins:** `router.replace` in HomeIntro; `page-top` op portfolio, contact, over, proces, detail en 404; filterpillen `justify-start md:justify-center` met `-mx-6 px-6`, `shrink-0` en `aria-pressed`; spotlight-foto en detail-hoofdfoto `loading="eager"` + `fetchPriority="high"` (Next's eigen React kent de camelCase-prop). Lighthouse mobiel /portfolio: perf 75 (gelijk), LCP 22,7 s tegen 23,0 s live. De discovery-check is nu groen, maar de echte winst zit in beeldvarianten (#14). /shop weg; robots, README en `scripts/record-promo.ts` (sectie E) zijn bijgewerkt.
 
 - **2026-11-30:** Het Lint + Pioenroos (rollback-tag `pre-lint-pioenroos`). **Spotlight en Nieuw-badge zijn twee velden:** `isNew` = alléén de spotlight (NewestWork, één item; nu Het Lint, weg bij Blauwe Waterlelies), nieuw `showNewBadge?: boolean` = koperen "Nieuw"-chip op PortfolioCard (overal waar de kaart staat) en naast de categorie-pil op de detailpagina (nu Pioenroos). Chips staan samen linksboven in een flex-rij (Nieuw · Verkocht · Veiling). **Nieuw veld `auction?: { status; chip; url? }`** voor veilingstukken: chip op de kaart en detailpagina (`chip`, "Veiling · KWF"), statusregel (`status`) in de spotlight en op de detailpagina **in plaats van** de koop-/contact-CTA; de knop "Bied mee of doneer →" (`target=_blank`) verschijnt alleen als `url` gevuld is (KWF-actiepagina volgt, dan alleen `url` invullen). **Alinea's in `description`:** scheiden met `"\n\n"`; `splitParagraphs()` (portfolio.ts) maakt er losse `<p>`'s van in detailpagina, NewestWork en Lightbox. Meta-description vouwt witruimte samen (`buildDescription`). **Grid:** Pioenroos staat op index 0 als featured bloem met `gridCell: "tall"` (staande 3:4-foto; een 2×2-cel toonde maar ~64% van de hoogte). Omdat `getGridConfig` voor featured bloemen op index terugvalt, zijn Musa (`gridCell: "large"`, nieuwe waarde = 2×2) en Anthurium (`gridCell: "wide"`) vastgepind: hun tegels blijven exact gelijk. Het Lint (sculptuur, `gridSize: "tall"`, Paua-patroon) staat tussen Blauwe Waterlelies en Paua. **NewestWork-foto past nu in z'n geheel:** `w-auto h-auto max-w-full max-h-[500px]` op de img en `w-fit` op de knop, i.p.v. `w-full max-h-[500px] object-cover` — een staande foto werd boven 500px afgekapt (Het Lint 960×1280 zou bij 1440 maar 60% van de hoogte tonen; nu 375×500, verhouding = bron). Liggende foto's renderen zoals voorheen. **Media:** `scripts/convert-pioenroos-lint.sh` — WhatsApp-JPEG's ≤1600px 1-op-1 gekopieerd (geen hercompressie/enhance), alleen 1536×2048 → 1200×1600 q85 via sips; maakproces in `public/images/proces/pioenroos/stap-1..2.jpg`. Sitemap 26→28.
+
+- **2026-11-30:** Polish-ronde (rollback-tag `pre-polish-dec`). **Copy:** "we" weg op /contact (ondertitel + formulier-placeholder → "Gijs …"). **Teller /over:** de server-HTML bevat "100%"; client-side gaat hij alleen naar 0 en telt op als hij bij het laden buiten beeld stond (vóór de paint, via layout-effect), anders blijft hij staan — geen 100 → 0 → 100-flits; reduced motion = eindwaarde. "2021" is geen teller (vaste tekst). **JSON-LD:** LocalBusiness van /contact naar de root layout, `WebSite` op de homepage. **Spotlight mobiel:** alinea 2+ `hidden md:block`; veilingregel en "Bekijk details" blijven. **Beeldvarianten:** zie de sectie hierboven; eerste scherm /portfolio (laden zonder scrollen, Chrome laadt lazy beelden ruim onder de vouw mee) 375: 6,3 MB → 1,7 MB, 1440: 7,3 MB → 1,55 MB. Posities en maten van alle img's vergeleken met de oude build (375/768/1440): maten gelijk; enige verschuivingen = de kortere spotlight op mobiel en ≤ 1 px subpixel onder losse maakprocesfoto's (afgeronde variant-hoogte). Bekend: Blauwe Waterlelies op 375 in de rij met het citaatblok (rij 355 px hoog) krijgt 800 px waar 948 nodig is (DPR 2 → effectief 1,7×). `gijs-instagram.png` (8,3 MB, ongebruikt) verwijderd.
 
 ## Openstaande taken
 - KWF-actiepagina: zodra die er is `auction.url` invullen bij `het-lint` in portfolio.ts
