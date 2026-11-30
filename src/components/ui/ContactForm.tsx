@@ -289,7 +289,7 @@ export default function ContactForm({
           required
           minLength={10}
           rows={5}
-          placeholder="Waar kunnen we je mee helpen?"
+          placeholder="Waar kan Gijs je mee helpen?"
           defaultValue={defaultBericht}
           aria-required="true"
           aria-invalid={errors.message ? "true" : undefined}

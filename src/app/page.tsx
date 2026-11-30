@@ -24,6 +24,21 @@ export const metadata: Metadata = {
   },
 };
 
+const webSiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Gijzerwerken",
+  url: "https://gijzerwerken.com",
+};
+
 export default function Home() {
-  return <HomeIntro />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
+      />
+      <HomeIntro />
+    </>
+  );
 }

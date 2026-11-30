@@ -97,6 +97,26 @@ export const metadata: Metadata = {
   },
 };
 
+// Sitewide: staat via de root layout precies één keer op elke pagina.
+const localBusinessJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: "Gijzerwerken",
+  description:
+    "Upcycled metaalkunst, sculpturen, metalen bloemen en maatwerk meubels door Gijs Gonlag",
+  url: "https://gijzerwerken.com",
+  image: "https://gijzerwerken.com/og-image.png",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Schiedam",
+    addressRegion: "Zuid-Holland",
+    addressCountry: "NL",
+  },
+  email: "info@gijzerwerken.com",
+  sameAs: ["https://www.instagram.com/gijzerwerken"],
+  priceRange: "€€",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -105,6 +125,10 @@ export default function RootLayout({
   return (
     <html lang="nl" className={`${playfair.variable} ${inter.variable} bg-iron-900`}>
       <body className="font-inter antialiased bg-iron-900 text-cream">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+        />
         <ForgeSparks />
         <Navbar />
         <main className="relative z-[1]">{children}</main>

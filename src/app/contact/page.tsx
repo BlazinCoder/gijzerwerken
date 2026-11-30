@@ -25,25 +25,6 @@ export const metadata: Metadata = {
   },
 };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  name: "Gijzerwerken",
-  description:
-    "Upcycled metaalkunst, sculpturen, metalen bloemen en maatwerk meubels door Gijs Gonlag",
-  url: "https://gijzerwerken.com",
-  image: "https://gijzerwerken.com/og-image.png",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Schiedam",
-    addressRegion: "Zuid-Holland",
-    addressCountry: "NL",
-  },
-  email: "info@gijzerwerken.com",
-  sameAs: ["https://www.instagram.com/gijzerwerken"],
-  priceRange: "€€",
-};
-
 function ContactFallback() {
   return (
     <div className="mt-12 grid grid-cols-1 lg:grid-cols-5 gap-12 lg:gap-16">
@@ -64,10 +45,6 @@ function ContactFallback() {
 export default function ContactPage() {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
       <div className="min-h-screen page-top pb-16 px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center">
@@ -76,7 +53,7 @@ export default function ContactPage() {
             </h1>
             <div className="w-16 h-0.5 bg-copper mt-4 mx-auto" />
             <p className="mt-4 text-cream/70 text-lg max-w-2xl mx-auto">
-              Neem gerust contact op — we denken graag mee
+              Neem gerust contact op — Gijs denkt graag mee
             </p>
           </div>
           <Suspense fallback={<ContactFallback />}>
