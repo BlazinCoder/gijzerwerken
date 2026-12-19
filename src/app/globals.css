@@ -215,12 +215,17 @@ body {
   }
 }
 
-/* Noise texture overlay — inline SVG filter */
+/* Noise texture overlay — inline SVG filter.
+   z-index 40: boven de pagina (main is 1), onder de menubalk (50).
+   Leg aan de bovenrand nooit een fixed laag boven de menubalk, ook niet doorzichtig of met
+   pointer-events: none: Safari 26 op iPhone kleurt het gebied achter klok en batterij naar het
+   voorste element op 4 px van de bovenrand, en vindt dan de menubalk niet meer (de pagina
+   schijnt er dan boven uit). Toets: scripts/check-statusbalk.mjs */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 40;
   pointer-events: none;
   opacity: 0.03;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
