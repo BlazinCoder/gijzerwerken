@@ -47,9 +47,12 @@ function tileSizes(classes: string, r = 1, mobileRowH?: number): string {
   return `(min-width: 1024px) ${lg}px, (min-width: 768px) ${md}px, ${mobile}`;
 }
 
-// Hoogte van het citaatblok op mobiel (gemeten 30-11-2026: 355px tot 390px breed, lager daarboven).
+// Hoogte van het citaatblok op mobiel, per taal: de hoogste waarde op 320–414px breed.
+// Nederlands (gemeten 30-11-2026): 355px tot 390px breed, lager daarboven. Engels (gemeten
+// 19-12-2026): het citaat is tot 360px breed een regel langer, 384px; vanaf 375px 355px.
 // Het rekt de rij op, dus de tegel ernaast heeft met object-cover meer breedte nodig.
-const QUOTE_MOBILE_H = 355;
+// Verandert de tekst van het citaat (portfolio.quote in de woordenlijst), meet dan opnieuw.
+const QUOTE_MOBILE_H: Record<Lang, number> = { nl: 355, en: 384 };
 const QUOTE_AFTER_INDEX = 7;
 
 /**
@@ -262,7 +265,7 @@ export default function PortfolioContent({ lang }: { lang: Lang }) {
         <AnimatePresence mode="popLayout">
           {filteredItems.flatMap((item, index) => {
             const cfg = getGridConfig(item, index);
-            const mobileRowH = index === quoteNeighbour ? QUOTE_MOBILE_H : undefined;
+            const mobileRowH = index === quoteNeighbour ? QUOTE_MOBILE_H[lang] : undefined;
             const elements = [
               <motion.div
                 key={item.id}

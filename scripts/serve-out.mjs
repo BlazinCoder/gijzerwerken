@@ -6,7 +6,13 @@ const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return f
 http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch { res.writeHead(400); return res.end("400"); }
-  if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+  // Zoals Cloudflare Pages (gemeten op gijzerwerken.com 19-12-2026: /portfolio/ → 308 /portfolio):
+  // een schuine streep achter een pagina die als <pad>.html bestaat, stuurt door naar het adres zonder.
+  if (p.length > 1 && p.endsWith("/")) {
+    p = p.slice(0, -1);
+    const target = path.join(root, p + ".html");
+    if (target.startsWith(root + path.sep) && isFile(target)) { res.writeHead(308, { Location: p + (new URL(req.url, "http://x").search) }); return res.end(); }
+  }
   let file = path.join(root, p); let status = 200;
   if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403); return res.end(); }
   if (p === "/") file = path.join(root, "index.html");

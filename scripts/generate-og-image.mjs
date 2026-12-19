@@ -2,8 +2,9 @@
  * Generate static Open Graph image (1200x630) as PNG.
  * Uses satori (JSX → SVG) + sharp (SVG → PNG).
  *
- * Run: node scripts/generate-og-image.mjs
- * Output: public/og-image.png
+ * Run: node scripts/generate-og-image.mjs [nl|en]
+ * Output: public/og-image.png (nl) and public/og-image-en.png (en); without an argument both.
+ * Same design in both languages, only the subtitle differs.
  */
 
 import satori from "satori";
@@ -23,9 +24,12 @@ async function fetchFont() {
   return Buffer.from(await res.arrayBuffer());
 }
 
-async function main() {
-  const fontData = await fetchFont();
+const VARIANTS = {
+  nl: { file: "og-image.png", subtitle: "Upcycled Metaalkunst  \u2022  Schiedam" },
+  en: { file: "og-image-en.png", subtitle: "Upcycled Metal Art  \u2022  Schiedam" },
+};
 
+async function generate(variant, fontData) {
   const WIDTH = 1200;
   const HEIGHT = 630;
 
@@ -133,7 +137,7 @@ async function main() {
                 marginTop: "16px",
                 opacity: 0.8,
               },
-              children: "Upcycled Metaalkunst  \u2022  Schiedam",
+              children: variant.subtitle,
             },
           },
         ],
@@ -161,9 +165,20 @@ async function main() {
 
   const png = await sharp(Buffer.from(svg)).png().toBuffer();
 
-  const outPath = join(root, "public", "og-image.png");
+  const outPath = join(root, "public", variant.file);
   writeFileSync(outPath, png);
   console.log(`\u2713 OG image generated: ${outPath} (${png.length} bytes)`);
+}
+
+async function main() {
+  const wanted = process.argv[2];
+  if (wanted && !(wanted in VARIANTS)) {
+    throw new Error(`Unknown language "${wanted}" (use nl or en)`);
+  }
+  const fontData = await fetchFont();
+  for (const lang of wanted ? [wanted] : Object.keys(VARIANTS)) {
+    await generate(VARIANTS[lang], fontData);
+  }
 }
 
 main().catch((err) => {

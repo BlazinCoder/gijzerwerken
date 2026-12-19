@@ -12,22 +12,24 @@ Portfoliowebsite voor Gijs Gonlag, metaalkunstenaar uit Schiedam. Upcycled metaa
 - **Hosting:** Cloudflare Pages (static)
 - **Contactformulier:** Formspree (placeholder endpoint, swap `xyzplaceholder`)
 - **Geen backend, geen CMS, geen database**
-- **Taal website:** Nederlands
+- **Taal website:** Nederlands (standaard, adressen zonder voorvoegsel) en Engels onder `/en` (zie "Twee talen")
 
 ## Deployment
 
 ### Cloudflare Pages
-- **Build command:** `npm run build` (draait eerst `prebuild` = beeldvarianten met sharp, zie "Beeldvarianten")
+- **Build command:** `npm run build` (draait eerst `prebuild` = beeldvarianten met sharp, zie "Beeldvarianten", en daarna `postbuild` = de 404's op hun plek en gecontroleerd, zie "Twee talen")
 - **Build output directory:** `out`
 - **Node.js version:** 20 (`NODE_VERSION`; volgens Luke 30-11-2026)
 - Push naar `main` → automatische deploy
-- 404.html wordt automatisch geserved door Cloudflare Pages
+- Cloudflare Pages serveert bij een onbekend adres de dichtstbijzijnde `404.html` omhoog in de mappen: `out/404.html` (Nederlands) en onder `/en/` `out/en/404.html` (Engels)
+- Een adres met een schuine streep erachter (`/portfolio/`, `/en/`) stuurt Cloudflare met 308 door naar het adres zonder (gemeten 19-12-2026)
 
 ### Lokaal testen
 ```bash
 npm run build
-npx serve out
+node scripts/serve-out.mjs out 4173
 ```
+`scripts/serve-out.mjs` bootst Cloudflare Pages na: schone adressen, de dichtstbijzijnde `404.html` met status 404, 308 bij een schuine streep erachter, en Range-verzoeken (206) voor de film. Gebruik niet `npx serve out`: die kent de Engelse 404 niet. De echte 404-pagina's bestaan alleen na een build (`out/404.html`, `out/en/404.html`); test ze dus daar en niet in `npm run dev`.
 
 ## Design Tokens
 
@@ -55,32 +57,47 @@ npx serve out
 ## Mappenstructuur
 ```
 src/
-├── app/
-│   ├── layout.tsx            # Root layout met fonts, navbar, footer
-│   ├── template.tsx          # Page transition wrapper (fade + glow)
-│   ├── page.tsx              # Homepage (Hero + Uitgelicht werk)
-│   ├── not-found.tsx         # Custom 404 pagina
+├── app/                      # GEEN layout.tsx op dit niveau: elke taal heeft zijn eigen root layout (zie "Twee talen")
 │   ├── icon.svg              # Favicon (GG monogram)
 │   ├── globals.css           # Design tokens, noise, scrollbar
-│   ├── portfolio/
-│   │   ├── page.tsx          # Server component met metadata
-│   │   └── PortfolioContent.tsx  # Client: filters, grid, lightbox
-│   ├── over/
-│   │   ├── page.tsx          # Server component met metadata
-│   │   └── OverContent.tsx   # Client: beeldvullende hero, verhaal + "Waar het begon", werkplaats, feiten (zie "Hero op /over")
-│   ├── proces/
-│   │   ├── page.tsx          # Server component met metadata
-│   │   └── ProcesContent.tsx # Client: tijdlijn
-│   └── contact/
-│       ├── page.tsx          # Server component met metadata (JSON-LD staat in de root layout)
-│       └── ContactContent.tsx # Client: formulier + info
+│   ├── global-error.tsx      # Fout in een root layout zelf: taal uit het adres, anders beide talen
+│   ├── sitemap.ts            # /sitemap.xml uit portfolio.ts, beide talen met hreflang
+│   ├── (nl)/                 # Nederlandse site (routegroep: de map staat niet in het adres)
+│   │   ├── layout.tsx        # Root layout nl → components/layout/RootDocument
+│   │   ├── template.tsx      # Page transition wrapper (fade + glow)
+│   │   ├── page.tsx + home-view.tsx + HomeIntro.tsx  # Homepage: intro, stuurt door naar /portfolio
+│   │   ├── not-found.tsx, error.tsx
+│   │   ├── niet-gevonden/page.tsx  # Bron van out/404.html (postbuild kopieert en haalt de bron weg)
+│   │   ├── portfolio/
+│   │   │   ├── page.tsx      # Dun: metadata + <PortfolioView lang="nl" />
+│   │   │   ├── view.tsx      # Gedeeld door beide talen: metadata(lang), JSON-LD, <PortfolioContent lang>
+│   │   │   ├── PortfolioContent.tsx  # Client: filters, grid, lightbox
+│   │   │   └── [slug]/       # page.tsx, view.tsx, PortfolioDetailContent.tsx
+│   │   ├── over/             # page.tsx, view.tsx, OverContent.tsx (beeldvullende hero, verhaal + "Waar het begon", werkplaats, feiten; zie "Hero op /over")
+│   │   ├── proces/           # page.tsx, view.tsx, ProcesContent.tsx (tijdlijn)
+│   │   └── contact/          # page.tsx, view.tsx (kop + Suspense), ContactContent.tsx (formulier + info)
+│   └── en/                   # Engelse site onder /en: alleen dunne page.tsx-bestanden die de view.tsx uit (nl) gebruiken
+│       ├── layout.tsx        # Root layout en-GB → RootDocument
+│       ├── template.tsx, not-found.tsx, error.tsx, page.tsx
+│       ├── 404/page.tsx      # Wordt out/en/404.html
+│       └── portfolio/, portfolio/[slug]/, over/, proces/, contact/
+├── i18n/
+│   ├── config.ts             # LANGS, Lang, localePath, splitLang, absoluteUrl, HTML_LANG, OG_LOCALE, LANG_STORAGE_KEY
+│   ├── nl.ts                 # Nederlandse woordenlijst = de bron (type Dictionary)
+│   ├── en.ts                 # Engelse woordenlijst, getypt als Dictionary: een ontbrekende tekst is een buildfout
+│   ├── index.ts              # getDict(lang) + alles uit config
+│   ├── metadata.ts           # pageMetadata(): canonical per taal, hreflang nl/en/x-default, og:locale
+│   └── home-language-script.ts  # Automatische taalkeuze op / (inline script)
 ├── components/
 │   ├── layout/
-│   │   ├── Navbar.tsx        # Sticky, transparant→solid+blur bij scroll
+│   │   ├── RootDocument.tsx  # <html lang>, fonts, sitebrede metadata, LocalBusiness JSON-LD, navbar, footer; gedeeld door beide root layouts
+│   │   ├── Navbar.tsx        # Vaste balk: logo, menu (vanaf md), taalknop, hamburger (onder md)
+│   │   ├── LanguageSwitch.tsx # Taalknop: pil NL/EN (zie "Twee talen")
 │   │   └── Footer.tsx        # Logo, Instagram, copyright
 │   ├── sections/
 │   │   ├── Hero.tsx          # Homepage-hero (100svh): logo, vonken, ademende gloed; hover alleen met muis
-│   │   ├── FeaturedWork.tsx  # Uitgelicht werk sectie (homepage)
+│   │   ├── NotFoundView.tsx  # 404-inhoud in één taal
+│   │   ├── ErrorView.tsx     # Foutscherm in één taal
 │   │   ├── MaakProces.tsx    # Scroll-gekoppeld maakproces-verhaal op detailpagina (optioneel per item)
 │   │   ├── NewestWork.tsx    # Spotlight "Nieuwste werk" op /portfolio (het item met isNew)
 │   │   ├── WerkplaatsFilm.tsx # Filmvak op /portfolio: de film start vanzelf zonder geluid (zie "Film op /portfolio")
@@ -100,19 +117,41 @@ src/
 │       ├── HeroEmbers.tsx    # CSS: 12 vonkjes rond het logo (touch) / 7 statische gloeipunten (reduced motion)
 │       └── ForgeSparks.tsx   # CSS-vonken op de achtergrond van alle pagina's (vaste seed)
 ├── data/
-│   ├── portfolio.ts          # PortfolioItem type + demo data + categorieën
-│   ├── announcement.ts       # Bericht van Gijs: kop, tekst en einddatum (`hideFrom`)
+│   ├── portfolio.ts          # Alle werken in twee talen (PortfolioEntry) + getPortfolioItems(lang) / getPortfolioItemBySlug(slug, lang)
+│   ├── announcement.ts       # Bericht van Gijs: kop en tekst per taal, en de einddatum (`hideFrom`)
 │   └── image-variants.json   # GEGENEREERD (gitignored): manifest van de beeldvarianten
 └── public/
-    ├── robots.txt
-    ├── sitemap.xml
+    ├── robots.txt            # verwijst naar /sitemap.xml (die maakt src/app/sitemap.ts)
+    ├── og-image.png, og-image-en.png  # deelafbeelding per taal (scripts/generate-og-image.mjs [nl|en])
     ├── videos/               # gijs-film.mp4 + gijs-film-720.mp4 (filmvak), proces/<werk>/ (maakproces); elk bestand < 25 MiB
     ├── images/video/         # beelden van het filmvak: gijs-film-start.jpg (poster), gijs-film-poster.jpg (eindscherm + JSON-LD)
     └── varianten/            # GEGENEREERD (gitignored): WebP-varianten, spiegelt de paden onder public/
 scripts/
 ├── generate-image-variants.mjs # prebuild/predev: JPG → WebP-varianten + manifest
+├── postbuild.mjs               # na de build: out/niet-gevonden.html → out/404.html, controleert beide 404's (stopt de build bij een fout)
+├── serve-out.mjs               # lokale testserver die Cloudflare Pages nabootst
+├── compare-nl.mjs              # vergelijkt de Nederlandse pagina's van twee exports (tekst, title, description, canonical)
 └── convert-over-hero.mjs       # eenmalig: de twee hero-foto's van /over uit het origineel (sharp)
+docs/
+├── vertaling-nl-en.md          # alle teksten NL en EN onder elkaar, voor Gijs om mee te lezen (twijfelzinnen bovenaan)
+└── plannen/                    # opdrachten en standbestanden van grote klussen
 ```
+
+## Twee talen (NL/EN)
+- **Adressen:** Nederlands is de standaard en houdt zijn adressen (`/portfolio/het-lint`). Engels staat onder `/en` met dezelfde slugs (`/en/portfolio/het-lint`). De vertalingen staan vast in de site; er is geen vertaalwidget of externe dienst.
+- **Elk nieuw werk krijgt twee talen.** In `src/data/portfolio.ts` is per werk een `en`-blok verplicht (`title`, `material`, `description`), per maakprocesstap `captionEn`, en bij een veiling `auction.en` (`status`, `chip`). Zonder Engels geeft `npm run build` een typefout. Titels van werken worden vertaald (Het Lint = The Ribbon), eigennamen en plantennamen niet (Musa Basjoo). Werk daarna `docs/vertaling-nl-en.md` bij.
+- **Elke nieuwe vaste tekst krijgt twee talen.** Geen Nederlandse of Engelse tekst los in een component (ook geen `alt`, `aria-label`, `placeholder`): zet hem in `src/i18n/nl.ts` én `src/i18n/en.ts`. `en.ts` is getypt als `Dictionary` (= de vorm van `nl.ts`), dus een vergeten Engelse tekst is een buildfout. Het bericht van Gijs staat in `src/data/announcement.ts`, ook per taal.
+- **Engelse toon:** Brits Engels (metres, centre, colour), warm, ambachtelijk en eenvoudig, geen reclametaal; dezelfde feiten als het Nederlands. Werkbeschrijvingen, citaten en "Het Verhaal" in de ik-vorm, de rest in de derde persoon over Gijs, geen "we". Data in Engelse notatie (4–7 March 2027). Vaste termen: metaalkunstenaar = metal artist; oud ijzer = scrap iron; RVS = stainless steel; messing = brass; maatwerk = custom work; verkocht = sold; het maakproces = the making process; KWF Kankerbestrijding = KWF Dutch Cancer Society. Teksten die Gijs zelf in het Engels schreef (o.a. Musa Basjoo, Anthurium, "The story") letterlijk laten.
+- **Taal doorgeven:** `lang: Lang` is op elk component een verplichte prop (geen context). De root layouts geven hem aan Navbar en Footer, de pagina's aan hun `view.tsx` en `*Content`. Client-componenten roepen zelf `getDict(lang)` aan (de woordenlijst bevat functies en kan niet als prop van server naar client). Werken ophalen met `getPortfolioItems(lang)` / `getPortfolioItemBySlug(slug, lang)`: die geven het werk in één taal terug.
+- **Interne links altijd via `localePath(lang, "/pad")`**, nooit een kale `href="/..."`: zo blijft de bezoeker in zijn taal.
+- **Nieuwe pagina:** maak `src/app/(nl)/<pagina>/view.tsx` (metadata via `pageMetadata(lang, "/pad", …)` + de inhoud met `lang`), een dunne `(nl)/<pagina>/page.tsx` en een dunne `en/<pagina>/page.tsx`, en zet het pad in `PAGES` in `src/app/sitemap.ts`. `pageMetadata` zet canonical, hreflang (nl, en, x-default → Nederlands) en og:locale; gebruik het op elke pagina.
+- **Twee root layouts, geen `src/app/layout.tsx`.** `(nl)/layout.tsx` geeft `<html lang="nl">`, `en/layout.tsx` `<html lang="en-GB">`; beide gebruiken `RootDocument`. Maak nooit een `src/app/layout.tsx` aan: dan is de taal van de statische HTML niet meer per taal te zetten. Wisselen van taal is daardoor een volledige paginalading (verwacht).
+- **404's:** met twee root layouts maakt Next zelf alleen een kale `404.html`. Daarom zijn de 404's gewone pagina's: `(nl)/niet-gevonden/page.tsx` (→ `scripts/postbuild.mjs` kopieert `out/niet-gevonden.html` naar `out/404.html` en haalt de bron weg) en `en/404/page.tsx` (→ `out/en/404.html`). Beide `noindex`, zonder canonical en hreflang, niet in de sitemap; postbuild controleert dat en stopt anders de build. `/en/404` zelf geeft status 200 (vandaar noindex). Een pagina die `/404` heet op het hoogste niveau botst met Next's eigen `_not-found`: niet doen. **Op een 404 is `usePathname()` niet te vertrouwen** (het bouwpad in de HTML, het echte adres in de browser): render daar nooit het pad als tekst (hydratiefout). De 404-inhoud draagt `data-not-found`; de taalknop gaat daar naar het portfolio in de andere taal.
+- **Taalknop (`LanguageSwitch.tsx`):** pil met NL en EN naast elkaar, in de balk rechts van "Contact" (vanaf md) en links van de hamburger (mobiel), dus niet in het menu. Gewone links `<a href hreflang lang>` naar dezelfde pagina in de andere taal; ze werken zonder JavaScript. Met JavaScript gaan querystring en anker mee (de href wordt vlak voor het volgen bijgewerkt: pointerenter, pointerdown, focus, contextmenu, click) en schrijft een klik de keuze naar `localStorage["gz-lang"]` (in try/catch). Label voor schermlezers en spraakbediening: "Nederlands (NL)" / "English (EN)", met `aria-current` op de actieve taal. Vlaggen zijn inline SVG van 18 px (emoji-vlaggen werken niet op Windows). Zichtbare pil 34 px hoog; het klikvlak van elke taal is 44 px (vanaf md 38 px) doordat de link buiten de pil uitsteekt. Geen `transform`, `will-change` of `backdrop-filter` (iOS-probleem met de vaste navbar). De buitenste `<div data-taalknop>` mag geen geneste `<div>` krijgen: `scripts/compare-nl.mjs` knipt hem tot de eerste `</div>` weg. Onder lg is de ruimte tussen de menu-items 20 px in plaats van 32 px, anders past de knop niet op 768 px (Engels menu: 23 px vrij naast het logo).
+- **Automatische taalkeuze (`i18n/home-language-script.ts`):** een inline script, vooraan in `<body>` van alleen de Nederlandse layout, dat alleen iets doet op het adres `/` en alleen bij een volledige paginalading. Volgorde: eigen keuze uit `gz-lang` wint altijd (en → `/en`, nl → blijven); bots en automatische browsers (`navigator.webdriver`, user-agent met bot/crawl/headless e.d., ook Google-InspectionTool en GoogleOther; het telefoonmerk Cubot telt niet als bot) blijven Nederlands; een bezoeker die van een pagina van de site zelf komt blijft waar hij is; staat er ergens Nederlands in `navigator.languages` dan Nederlands, anders `location.replace("/en")` (de pagina is tijdens het doorsturen onzichtbaar, dus geen flits). Nooit op basis van IP. `/en` speelt dezelfde intro en gaat naar `/en/portfolio`; `/en` stuurt nooit terug, dus er is geen lus.
+- **Contactformulier:** één Formspree-adres voor beide talen. Verborgen veld `taal` (`nl`/`en`). De waarde van elk onderwerp (`_subject`) is altijd de Nederlandse tekst, alleen het label is vertaald: Gijs krijgt het onderwerp altijd in het Nederlands. Links als `/contact?onderwerp=Maatwerk&stuk=…` werken in beide talen (`subjectFromParam` in `ContactForm.tsx`).
+- **Maten die van de tekstlengte afhangen**, per taal gemeten: `QUOTE_MOBILE_H` in `PortfolioContent.tsx` (nl 355, en 384: het Engelse citaat is tot 360 px breed een regel langer), de ondertitel van /portfolio (Engels op 390 px één regel, Nederlands twee: het filmvak begint dan 20 px hoger), de menubalk op 768 px, en de regel onder de naam op /over (Nederlands breekt op 320 px af op twee regels, Engels niet: de naam staat daar 20 px lager). Verandert een van die teksten, meet opnieuw.
+- **Testen:** Playwright zet `navigator.webdriver` en een user-agent met "HeadlessChrome"; voor het taalscript is dat een bot. Test de automatische taalkeuze met `chromium.launch({ channel: "chrome", args: ["--disable-blink-features=AutomationControlled"] })` én een gewone `userAgent` in de context, en de bot apart. Nederlandse pagina's vergelijken met een oudere export: `node scripts/compare-nl.mjs <oude out> out`. Verstuur nooit een echt testbericht via het formulier: onderschep het verzoek naar Formspree (`context.route`).
 
 ## Conventies
 - Componenten: PascalCase, functioneel, geen class components
@@ -126,7 +165,8 @@ scripts/
 - Alle foto-slots zijn gevuld; gradient alleen als onError fallback bij ontbrekende afbeelding
 - 3D tilt via useRef + directe DOM mutatie (geen React state op mousemove)
 - `next/navigation` gebruiken (niet `next/router`)
-- Page metadata via server component wrappers (page.tsx = server, *Content.tsx = client)
+- Page metadata via server component wrappers (page.tsx = server, *Content.tsx = client); sinds de Engelse versie staat het gedeelde deel in `view.tsx` en is `page.tsx` per taal een dun omhulsel (zie "Twee talen")
+- Elk component dat tekst of een interne link toont krijgt `lang: Lang` als verplichte prop; tekst uit `getDict(lang)`, links via `localePath(lang, …)`
 - Alle animaties respecteren `prefers-reduced-motion`
 - Vergrootglas alleen via `Loupe` (opt-in, alleen `(hover: hover) and (pointer: fine)`), nooit een loupe die bij gewoon hoveren verschijnt
 - Bovenkant van een pagina met eigen kop: class `page-top` (globals.css) = `var(--navbar-h)` + 1,5rem (md: 2rem). `--navbar-h` is 89px (<sm) / 121px (≥sm) en moet meeveranderen met de navbar. Geen losse `pt-28`/`pt-32` meer
@@ -183,19 +223,22 @@ scripts/
 - **Gemeten in Chrome** (Playfair geladen, 35 formaten: telefoons staand 320×568 t/m 390×844 en gekanteld 568×320 t/m 932×430, tablets 768×1024, 820×1180, 1024×1366, laptops 1280×600 t/m 1920×1080, breed en laag 1680×760, 1920×800, 1920×900, 1920×940, groot 2040×1200, 2560×1440, 3440×1440): naam en ondertitel raken gezicht en GG-logo niet, gezicht en haar staan volledig in beeld. Het meetvak is ruim (de tekstkast steekt 1/6 lettergrootte boven de letters uit), dus 1–2px vrij in de meting is op het beeld ±20px. **Krapste formaten:** 1680×760 (naam 71px), 1920×800 (61px), 1600×810 (84px), 2195×1300 (106px). **Niet op te lossen:** vensters breder dan ±2,6:1 (1920×650, 2560×800): daar past de naam nergens onder het logo en staat hij er op 60px overheen.
 
 ## SEO
-- Per-pagina unieke `title` + `description` + OpenGraph tags
-- Root layout: `metadataBase` voor absolute OG URL resolutie
-- LocalBusiness JSON-LD in de **root layout** (precies één keer op elke pagina); homepage heeft daarnaast een `WebSite`-schema (name + url)
-- `public/robots.txt` + `public/sitemap.xml` (handmatig, 28 URL's)
+- Per-pagina en per taal unieke `title` + `description` + OpenGraph tags, via `pageMetadata()` (`src/i18n/metadata.ts`)
+- Elke pagina: canonical van de eigen taal, hreflang `nl`, `en` en `x-default` (→ Nederlands) met absolute URL's, wederkerig; `og:locale` `nl_NL` / `en_GB` met de andere als `og:locale:alternate`. De 404's hebben geen van deze en zijn `noindex`
+- Root layout (`RootDocument`): `metadataBase` voor absolute OG URL resolutie; canonical en hreflang staan bewust níet in de layout, zodat een foutpagina ze niet erft
+- LocalBusiness JSON-LD in de **root layout** (precies één keer op elke pagina); homepage heeft daarnaast een `WebSite`-schema (name + url). `WebSite`, `ImageGallery` en `CreativeWork` hebben `inLanguage` (`nl` / `en-GB`); de `VideoObject` niet (één film voor beide talen)
+- `public/robots.txt` + `src/app/sitemap.ts` (→ `/sitemap.xml`): 56 URL's (28 per taal), elk met hreflang-verwijzingen; komt uit `portfolio.ts`, dus een nieuw werk staat er vanzelf in. Bewust zonder `lastmod`: er is geen echte wijzigingsdatum per pagina, en de builddatum zou bij elke deploy alles als gewijzigd melden
+- Deelafbeelding per taal: `/og-image.png` (nl) en `/og-image-en.png` (en); detailpagina's delen de hoofdfoto van het werk
 - Detailpagina's sturen JSON-LD `CreativeWork` uit, **geen** `Product`/`offers`/`availability` — er wordt niets via de site verkocht
-- `/portfolio` stuurt naast `ImageGallery` een `VideoObject` uit (de film in het filmvak; `portfolio/page.tsx`)
+- `/portfolio` stuurt naast `ImageGallery` een `VideoObject` uit (de film in het filmvak; `(nl)/portfolio/view.tsx`)
 - Favicon: SVG in `src/app/icon.svg`
 
 ## Besluiten (Luke)
 - **/shop is verwijderd (2026-10-06).** De route, ShopCard en `data/shop.ts` staan alleen nog in de git-geschiedenis (laatste versie: tag `checkpoint-voor-ronde-1`). `/shop` geeft de 404-pagina.
 - **Stem:** beschrijvingen van werken en citaten van Gijs in de ik-vorm. "Het Verhaal" en het bijschrift "Waar het begon" op /over zijn Gijs' eigen stem, dus ook ik-vorm. Overige site-teksten (Proces, Contact, UI) in de derde persoon over Gijs. "We" wordt niet gebruikt. *("We" is sinds 30-11-2026 overal weg; de rest van de derde persoon nog doorvoeren in de tekstronde.)*
 - **Koppen:** Nederlandse schrijfwijze, alleen een hoofdletter aan het begin ("Het maakproces"). *(Nog doorvoeren.)*
-- **Noodventiel i18n:** ontbreekt een EN-vertaling, dan toont de pagina tijdelijk de NL-tekst met `noindex`, en geeft de build een waarschuwing in plaats van een fout. *(Voor de i18n-ronde.)*
+- **Noodventiel i18n: vervallen (19-12-2026).** Het oude plan (bij een ontbrekende EN-vertaling tijdelijk de NL-tekst met `noindex` en alleen een waarschuwing) geldt niet meer: een ontbrekende Engelse tekst is nu een buildfout. Zie "Twee talen".
+- **Twee talen (19-12-2026):** Nederlands blijft de standaard op dezelfde adressen; Engels onder `/en`. Elk nieuw werk en elke nieuwe tekst krijgt beide talen. Sleutel voor de eigen taalkeuze: `gz-lang`.
 - **Aambeeld-silhouet bij hover op het hero-logo: weg** (ronde 1).
 
 ## Beslissingen log
@@ -259,8 +302,11 @@ scripts/
 
 - **2026-12-19 (tekst):** Nieuwe tekst "Het Verhaal" op /over (rollback-tag `checkpoint-voor-tekst-over-gijs`): drie alinea's van Gijs in plaats van vier, letterlijk overgenomen. Kop, hero, "Waar het begon" en de metadata zijn ongewijzigd. **Open voor Gijs:** de feitenstrip zegt "2021 · Actief sinds", de nieuwe tekst noemt 2024 als het jaar van de eerste bloemen; blijft staan tot hij antwoordt.
 
+- **2026-12-19 (NL/EN):** Volledige Engelse versie onder `/en` met taalknop (rollback-tag `checkpoint-voor-nl-en`). Werking en afspraken: zie "Twee talen" en "SEO". **Nederlandse site vergeleken met een export van vóór de ombouw** (`scripts/compare-nl.mjs`, 28 pagina's): zichtbare tekst, titels, beschrijvingen, canonicals, alt-teksten, aria-labels en links gelijk. Bewuste verschillen: de taalknop in de balk, `og:locale` + `og:locale:alternate` erbij, hreflang erbij, `inLanguage` in de JSON-LD, het verborgen veld `taal` in het formulier, het inline taalscript vooraan in `<body>`, en de 404 (`noindex, nofollow` zonder canonical; die had eerst de canonical van de homepage en een dubbele robots-regel). Onder lg staan de menu-items 20 px uit elkaar (was 32 px). `/sitemap.xml` komt nu uit `src/app/sitemap.ts`: dezelfde 28 adressen plus 28 Engelse, zonder `lastmod`. **Opgeruimd:** `FeaturedWork.tsx` (ongebruikt sinds de homepage-intro) en `CATEGORY_LABELS` (nu in de woordenlijst). **Bundel:** beide woordenlijsten en beide talen van de werken zitten in de client-JS van elke pagina (functies in de woordenlijst kunnen niet als prop van server naar client); de Engelse teksten zijn samen ongeveer 9 kB gecomprimeerd (gemeten op de bronbestanden) en dat is bewust zo gelaten. **Gemeten in Chrome** (320, 360, 390, 768, 820, 1024, 1440 px, beide talen, elke soort pagina): knop zichtbaar, niets overlapt of breekt af, navbar blijft 89/121 px hoog; wisselen gaat op elke paginasoort heen en terug naar dezelfde pagina, ook met querystring en anker en zonder JavaScript; eerste bezoek op `/` met Nederlandse, Engelse en Duitse browsertaal, daarna wint de eigen keuze; bots blijven Nederlands; onbekende adressen onder `/` en `/en/` geven status 404 in de juiste taal; het formulier stuurt `taal` en een Nederlands onderwerp mee (verzoek onderschept, geen echt bericht verstuurd); film, bericht en de hero van /en/over werken en de naam staat op dezelfde plek als in het Nederlands. **Niet getest:** Safari/iPhone (WebKit voor Playwright is niet geïnstalleerd). **Open voor Gijs:** de twijfelzinnen bovenaan `docs/vertaling-nl-en.md`.
+
 ## Openstaande taken
-- Na 8 maart 2027: het bericht over Nock Nock in `src/data/announcement.ts` vervangen of `Announcement` uit `PortfolioContent.tsx` halen (het blok is dan al onzichtbaar)
+- Gijs: de twijfelzinnen bovenaan `docs/vertaling-nl-en.md` nalopen; "2021 · Actief sinds" op /over (2021 of 2024?)
+- Na 8 maart 2027: het bericht over Nock Nock in `src/data/announcement.ts` vervangen (beide talen) of `Announcement` uit `PortfolioContent.tsx` halen (het blok is dan al onzichtbaar)
 - KWF-actiepagina: zodra die er is `auction.url` invullen bij `het-lint` in portfolio.ts
 - ~~Portfolio grid met filterbare categorieën~~ (Sprint 2)
 - ~~Over Gijs pagina~~ (Sprint 3)

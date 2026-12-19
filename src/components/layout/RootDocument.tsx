@@ -4,6 +4,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import ForgeSparks from "@/components/three/ForgeSparks";
 import { HTML_LANG, OG_LOCALE, SITE_URL, absoluteUrl, getDict, otherLang, type Lang } from "@/i18n";
+import { HOME_LANGUAGE_SCRIPT } from "@/i18n/home-language-script";
 import "@/app/globals.css";
 
 // Gedeeld door de twee root layouts: app/(nl)/layout.tsx (Nederlands) en app/en/layout.tsx (Engels).
@@ -118,6 +119,8 @@ export default function RootDocument({
   return (
     <html lang={HTML_LANG[lang]} className={`${playfair.variable} ${inter.variable} bg-iron-900`}>
       <body className="font-inter antialiased bg-iron-900 text-cream">
+        {/* Automatische taalkeuze: alleen in de Nederlandse layout en het script doet alleen iets op "/". */}
+        {lang === "nl" && <script dangerouslySetInnerHTML={{ __html: HOME_LANGUAGE_SCRIPT }} />}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}

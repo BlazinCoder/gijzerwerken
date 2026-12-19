@@ -9,7 +9,8 @@ export default function NotFoundView({ lang }: { lang: Lang }) {
   const t = getDict(lang).notFound;
 
   return (
-    <div className="min-h-screen page-top pb-16 flex flex-col items-center justify-center px-6 text-center">
+    // data-not-found: hieraan ziet de taalknop dat dit een 404 is (zie LanguageSwitch).
+    <div data-not-found className="min-h-screen page-top pb-16 flex flex-col items-center justify-center px-6 text-center">
       <h1 className="font-playfair text-8xl md:text-9xl text-copper/30">
         404
       </h1>

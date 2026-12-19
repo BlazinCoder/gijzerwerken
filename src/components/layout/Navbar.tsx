@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import LanguageSwitch from "@/components/layout/LanguageSwitch";
 import { getDict, localePath, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
@@ -59,8 +60,10 @@ export default function Navbar({ lang }: { lang: Lang }) {
             />
           </Link>
 
-          {/* Desktop nav */}
-          <ul className="hidden md:flex items-center gap-8">
+          {/* Rechts: menu (vanaf md), taalknop (altijd zichtbaar), hamburger (onder md) */}
+          <div className="flex items-center gap-3 md:gap-6 lg:gap-8">
+          {/* Desktop nav; onder lg iets krapper, zodat de taalknop er op 768 px naast past */}
+          <ul className="hidden md:flex items-center gap-5 lg:gap-8">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
@@ -80,6 +83,9 @@ export default function Navbar({ lang }: { lang: Lang }) {
               );
             })}
           </ul>
+
+          {/* Taalknop: desktop rechts van "Contact", mobiel links van de hamburger (niet in het menu) */}
+          <LanguageSwitch lang={lang} />
 
           {/* Hamburger button */}
           <button
@@ -118,6 +124,7 @@ export default function Navbar({ lang }: { lang: Lang }) {
               transition={{ duration: 0.3, ease: APPLE_EASE }}
             />
           </button>
+          </div>
         </div>
       </nav>
 

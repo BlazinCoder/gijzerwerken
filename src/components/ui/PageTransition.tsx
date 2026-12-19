@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
+import { splitLang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -14,7 +15,7 @@ export default function PageTransition({
   const pathname = usePathname();
   const duration = prefersReduced ? 0 : 0.4;
   // Geen gloed over het hele scherm bij de homepage-intro (/ en /en): daar spelen de vonken rond het logo
-  const showGlow = pathname !== "/" && pathname !== "/en";
+  const showGlow = splitLang(pathname).path !== "/";
 
   return (
     <div className="relative">

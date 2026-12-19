@@ -11,13 +11,14 @@ Baseline (export vóór stap 1, mét de nieuwe Over-tekst): `~/gijzerwerken-base
 
 ## Volgorde (elke knip = eigen commit, build groen)
 1. [x] Architectuur, deel 1: pagina's naar `src/app/(nl)/…`, Nederlandse 404 via `niet-gevonden` + `postbuild`, testserver en vergelijkscript. Commit `de5bafb`. NL-vergelijking groen.
-2. [ ] **Knip 2 (gebouwd, bij de reviewer, nog niet gecommit):** woordenlijsten `src/i18n/{config,nl,en,index,metadata}.ts`, `lang`-prop door alle componenten, `en`-blokken + `captionEn` in `portfolio.ts`, `src/app/en/…` met eigen root layout (`components/layout/RootDocument.tsx` gedeeld), per pagina een gedeeld `view.tsx` naast de Nederlandse pagina, Engelse 404 + controle in postbuild, contactformulier (stap 5: veld `taal`, onderwerp altijd NL), hreflang/canonical/og:locale/inLanguage (stap 6, behalve sitemap). `tsc` en build groen (63 pagina's), NL-vergelijking: alle 28 pagina's gelijk, alleen og:locale, hreflang en inLanguage erbij.
-3. [ ] Taalknop in de navbar: `components/layout/LanguageSwitch.tsx` staat klaar (nog niet in `Navbar.tsx` gezet, nog niet gemeten op 360/768).
-4. [ ] `docs/vertaling-nl-en.md` (twijfelzinnen bovenaan); eenmalig genereren uit de woordenlijsten met `npx tsx` (tsx staat lokaal).
+2. [x] **Knip 2, commit `0e051ba` (nagekeken door reviewer):** woordenlijsten `src/i18n/{config,nl,en,index,metadata}.ts`, `lang`-prop door alle componenten, `en`-blokken + `captionEn` in `portfolio.ts`, `src/app/en/…` met eigen root layout (`components/layout/RootDocument.tsx` gedeeld), per pagina een gedeeld `view.tsx` naast de Nederlandse pagina, Engelse 404 + controle in postbuild, contactformulier (stap 5: veld `taal`, onderwerp altijd NL), hreflang/canonical/og:locale/inLanguage (stap 6, behalve sitemap). `tsc` en build groen (63 pagina's), NL-vergelijking: alle 28 pagina's gelijk, alleen og:locale, hreflang en inLanguage erbij.
+3. [x] **Knip 3 (de commit na `0e051ba`, nagekeken door reviewer; drie kleine punten verwerkt: Cubot/Google-InspectionTool in de bot-herkenning, label "Nederlands (NL)", verwijzing in CLAUDE.md):** taalknop (`components/layout/LanguageSwitch.tsx` in `Navbar.tsx`), automatische taalkeuze (`i18n/home-language-script.ts`, inline vooraan in `<body>` van de Nederlandse layout), `src/app/sitemap.ts` (56 URL's, zonder lastmod; `public/sitemap.xml` weg; alle 28 oude adressen komen terug), `public/og-image-en.png`, `QUOTE_MOBILE_H` per taal (en 384), `serve-out.mjs` stuurt `/pad/` met 308 door zoals Cloudflare, `docs/vertaling-nl-en.md`, CLAUDE.md bijgewerkt.
+   Gemeten (testscripts in de scratchpad van de sessie, niet in de repo): menubalk 7 breedtes × 2 talen × 6 pagina's groen; wisselen/404/formulier/eerste bezoek groen; statisch (paren, hreflang, sitemap, links binnen de taal, achtergebleven Nederlands: 0, rood-proef 1.948) groen; Engels in de browser (film, bericht, hero /over, lightbox) groen; NL-vergelijking: alleen de bedoelde verschillen.
+4. [x] `docs/vertaling-nl-en.md`: zit in knip 3.
 5. [x] Contactformulier: zit in knip 2.
-6. [ ] Google: `src/app/sitemap.ts` staat klaar (56 URL's, zonder lastmod), `public/sitemap.xml` is `git rm`; oude adressen bewaard in de scratchpad om te vergelijken. `public/og-image-en.png` gemaakt (`node scripts/generate-og-image.mjs en`). Nog bouwen en vergelijken.
-7. [ ] Automatische taalkeuze op `/`: inline script als eerste in `<body>` van de Nederlandse layout, met een controle op `location.pathname === "/"` (zo is er geen flits; bij klikken binnen de site draait het niet opnieuw).
-8. [ ] Controle (NL-vergelijking, achtergebleven Nederlands, Playwright 360/390/768/820/1440), reviewer, CLAUDE.md.
+6. [x] Google: zit in knip 2 (hreflang e.d.) en knip 3 (sitemap, deelafbeelding).
+7. [x] Automatische taalkeuze: zit in knip 3.
+8. [x] Controle (NL-vergelijking, achtergebleven Nederlands, Playwright 320/360/390/768/820/1024/1440), reviewer, CLAUDE.md: gedaan in knip 3.
 9. [ ] Tag `checkpoint-voor-nl-en` op main, samenvoegen, push, live controle, samenvatting.
 
 ## Vaste ontwerpkeuzes (getoetst in een wegwerpproef, Next 14.2.35 + static export)
