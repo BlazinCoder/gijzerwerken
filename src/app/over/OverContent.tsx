@@ -88,10 +88,9 @@ export default function OverContent() {
           <SectionHeader title="Het Verhaal" />
           <div className="mt-12 space-y-6">
             {[
-              "Al van jongs af aan ben ik gefascineerd door materiaal, vorm en het maken met mijn handen. In een kleine werkplaats in Schiedam begon ik met het bewerken van metaal. Wat eerst begon als een hobby groeide langzaam uit tot een passie en uiteindelijk tot een ambacht. Met oud ijzer, gerecyclede metalen, een lasapparaat en veel geduld maak ik sculpturen die tegelijkertijd rauw, verfijnd en vol karakter zijn.",
-              "Tijdens mijn eerste baan in de windmolens raakte ik steeds meer geïnteresseerd in lassen en metaalbewerking. Door jarenlang te oefenen groeide niet alleen mijn techniek, maar ook mijn vertrouwen. Inmiddels geloof ik dat bijna alles te maken is, zolang je blijft experimenteren en durft te creëren.",
-              "De inspiratie voor mijn werk haal ik uit de wereld om mij heen. Tijdens reizen raakte ik gefascineerd door de vormen, structuren en kleuren van bloemen en planten. Die natuurlijke lijnen vertaal ik naar staal, koper en andere gerecyclede metalen. Zo ontstaat een combinatie van natuur en industrie: kwetsbare organische vormen gemaakt van sterke, gebruikte materialen.",
-              "Met mijn werk wil ik laten zien dat afgedankte metalen nieuw leven kunnen krijgen. Elk object draagt sporen van een vorig bestaan, maar krijgt in een nieuwe vorm opnieuw betekenis. Vanuit Schiedam bouw ik stap voor stap aan een eigen stijl waarin vakmanschap, duurzaamheid en design samenkomen.",
+              "Ik maak bloemen en planten van gerecycled metaal. Met mijn werk wil ik laten zien dat je van oud metaal de meest kwetsbare vormen uit de natuur kunt maken. Metaal en natuur zijn twee werelden die normaal ver uit elkaar liggen. Met de juiste bewerking en veel geduld breng ik ze samen. Juist die uitdaging vind ik het mooiste aan mijn werk.",
+              "Ik ben altijd met mijn handen bezig geweest. In mijn vrije tijd maakte ik meubels van staal en hout. In 2024 zegde ik mijn baan op en ging ik op reis door Australië en Nieuw-Zeeland. Daar maakte ik mijn eerste bloemen van metaal, en ik kwam terug met een passie.",
+              "Bij mijn ouders stond de tuin vol bloemen en planten, en dat vond ik altijd al mooi. Nu haal ik mijn inspiratie uit mijn reizen en de natuur om me heen. Zo groeit stap voor stap mijn eigen botanische tuin van metaal.",
             ].map((text, i) => (
               <motion.p
                 key={i}

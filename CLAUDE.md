@@ -193,7 +193,7 @@ scripts/
 
 ## Besluiten (Luke)
 - **/shop is verwijderd (2026-10-06).** De route, ShopCard en `data/shop.ts` staan alleen nog in de git-geschiedenis (laatste versie: tag `checkpoint-voor-ronde-1`). `/shop` geeft de 404-pagina.
-- **Stem:** beschrijvingen van werken en citaten van Gijs in de ik-vorm. Overige site-teksten (Over, Proces, UI) in de derde persoon over Gijs. "We" wordt niet gebruikt. *("We" is sinds 30-11-2026 overal weg; de rest van de derde persoon nog doorvoeren in de tekstronde.)*
+- **Stem:** beschrijvingen van werken en citaten van Gijs in de ik-vorm. "Het Verhaal" en het bijschrift "Waar het begon" op /over zijn Gijs' eigen stem, dus ook ik-vorm. Overige site-teksten (Proces, Contact, UI) in de derde persoon over Gijs. "We" wordt niet gebruikt. *("We" is sinds 30-11-2026 overal weg; de rest van de derde persoon nog doorvoeren in de tekstronde.)*
 - **Koppen:** Nederlandse schrijfwijze, alleen een hoofdletter aan het begin ("Het maakproces"). *(Nog doorvoeren.)*
 - **Noodventiel i18n:** ontbreekt een EN-vertaling, dan toont de pagina tijdelijk de NL-tekst met `noindex`, en geeft de build een waarschuwing in plaats van een fout. *(Voor de i18n-ronde.)*
 - **Aambeeld-silhouet bij hover op het hero-logo: weg** (ronde 1).
@@ -256,6 +256,8 @@ scripts/
 - **2026-12-19 (avond):** Nieuwe hoofdfoto en "Waar het begon" op /over (rollback-tag `checkpoint-voor-over-hero`). De hero is nu een beeldvullende foto van Gijs in de werkplaats met de naam in het beeld; de marktfoto staat als blok "Waar het begon" onder "Het Verhaal". Werking en maten: zie "Hero op /over". Met Luke afgesproken, anders dan de eerste opdracht: de marktfoto blijft in de staande 3:4-uitsnede (niet onbijgesneden), de naam is op schermen tot 800px hoog kleiner (11svh, zo nodig tot 60px), en mobiel laadt ook de WebP van de staande uitsnede. Zelf toegevoegd: een WebP-variant van 2400px voor bronnen vanaf 2400px breed, de liggende foto op een gekantelde telefoon (anders stond de naam over het gezicht), en 28px extra inspringing zodat de naam met het zichtbare logo uitlijnt in plaats van met de doorzichtige rand van de PNG. Tekst van "Het Verhaal", "De Werkplaats" en alles daaronder is niet aangeraakt. **Niet getest:** Safari/iPhone (WebKit voor Playwright is niet geïnstalleerd).
 
 - **2026-12-19 (nacht):** Hero op /over op brede schermen en tablets (rollback-tag `checkpoint-voor-over-hero-breed`), waarden van Luke. Zeer brede schermen: de hero mag `max(900px, 41vw)` hoog worden. Staande tablets: foto horizontaal op 18%. Brede, lage vensters (minstens 2:1): foto verticaal op 36%. Zelf toegevoegd: de grens van 8,4vw op die 36% (anders valt op zeer lage vensters het haar weg) en de naamgrens tegen het logo nu op elke hoogte vanaf md in plaats van alleen tot 800px (anders raakte de naam het logo op 1600×810 en 2195×1300). De getallen staan als custom properties op `.over-hero`. Telefoon staand en gekanteld zijn ongewijzigd.
+
+- **2026-12-19 (tekst):** Nieuwe tekst "Het Verhaal" op /over (rollback-tag `checkpoint-voor-tekst-over-gijs`): drie alinea's van Gijs in plaats van vier, letterlijk overgenomen. Kop, hero, "Waar het begon" en de metadata zijn ongewijzigd. **Open voor Gijs:** de feitenstrip zegt "2021 · Actief sinds", de nieuwe tekst noemt 2024 als het jaar van de eerste bloemen; blijft staan tot hij antwoordt.
 
 ## Openstaande taken
 - Na 8 maart 2027: het bericht over Nock Nock in `src/data/announcement.ts` vervangen of `Announcement` uit `PortfolioContent.tsx` halen (het blok is dan al onzichtbaar)
