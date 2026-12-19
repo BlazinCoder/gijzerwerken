@@ -5,15 +5,17 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import AnimatedCounter from "@/components/ui/AnimatedCounter";
 import ParallaxImage from "@/components/ui/ParallaxImage";
 import ResponsivePicture, { imageAspect, webpSrcSet } from "@/components/ui/ResponsivePicture";
+import { getDict, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
+// De alt-teksten staan in de woordenlijst (about.workshopAlts), in dezelfde volgorde.
 const WORKSHOP_IMAGES = [
-  { src: "/images/portfolio/roos-moederdag.jpg", alt: "Cortenstaal roos" },
-  { src: "/images/portfolio/smoker.jpg", alt: "Handgemaakte smoker" },
-  { src: "/images/portfolio/eettafel.jpg", alt: "Industriële eettafel" },
-  { src: "/images/portfolio/waratah.jpg", alt: "Waratah bloem" },
-];
+  "/images/portfolio/roos-moederdag.jpg",
+  "/images/portfolio/smoker.jpg",
+  "/images/portfolio/eettafel.jpg",
+  "/images/portfolio/waratah.jpg",
+] as const;
 
 // Hero: Gijs in de werkplaats. Liggend (2400×1350) vanaf md, staande uitsnede (1200×1500) op mobiel.
 // Beide komen uit scripts/convert-over-hero.mjs; de WebP-varianten maakt de build.
@@ -34,13 +36,14 @@ const MARKET_SRC = "/images/portfolio/gijs-marktkraam.jpg";
 const MARKET_F = Math.max(1, (imageAspect(MARKET_SRC) ?? 0.75) / 0.75);
 const MARKET_SIZES = `(min-width: 768px) ${Math.ceil(552 * MARKET_F)}px, ${Math.ceil(100 * MARKET_F)}vw`;
 
-const FACTS = [
-  { display: "2021", label: "Actief sinds" },
-  { target: 100, suffix: "%", label: "Handgemaakt" },
-  { label: "Gerecycled Materiaal" },
-] as const;
+export default function OverContent({ lang }: { lang: Lang }) {
+  const t = getDict(lang).about;
+  const facts = [
+    { display: "2021", label: t.factActiveSince },
+    { target: 100, suffix: "%", label: t.factHandmade },
+    { label: t.factRecycled },
+  ] as const;
 
-export default function OverContent() {
   return (
     <div className="min-h-screen">
       {/* Hero: beeldvullende foto direct onder de navbar, met de naam in het beeld. Bewust zonder
@@ -63,7 +66,7 @@ export default function OverContent() {
           )}
           <img
             src={HERO_WIDE}
-            alt="Gijs Gonlag lacht in zijn werkplaats, met achter hem het stalen lint, koperen waterlelies en metalen tulpen"
+            alt={t.heroAlt}
             loading="eager"
             fetchPriority="high"
             className="over-hero-img"
@@ -76,7 +79,7 @@ export default function OverContent() {
           <div className="mx-auto max-w-7xl px-6 pb-6 text-center md:pb-8 md:pl-[52px] md:text-left">
             <h1 className="over-hero-title font-playfair text-cream">Gijs Gonlag</h1>
             <p className="mt-3 text-sm uppercase tracking-widest text-copper-light">
-              Metaalkunstenaar — Schiedam
+              {t.role}
             </p>
           </div>
         </div>
@@ -85,13 +88,9 @@ export default function OverContent() {
       {/* Verhaal */}
       <section className="px-6 pb-20 pt-11 md:pt-[72px]">
         <div className="max-w-2xl mx-auto">
-          <SectionHeader title="Het Verhaal" />
+          <SectionHeader title={t.storyHeading} />
           <div className="mt-12 space-y-6">
-            {[
-              "Ik maak bloemen en planten van gerecycled metaal. Met mijn werk wil ik laten zien dat je van oud metaal de meest kwetsbare vormen uit de natuur kunt maken. Metaal en natuur zijn twee werelden die normaal ver uit elkaar liggen. Met de juiste bewerking en veel geduld breng ik ze samen. Juist die uitdaging vind ik het mooiste aan mijn werk.",
-              "Ik ben altijd met mijn handen bezig geweest. In mijn vrije tijd maakte ik meubels van staal en hout. In 2024 zegde ik mijn baan op en ging ik op reis door Australië en Nieuw-Zeeland. Daar maakte ik mijn eerste bloemen van metaal, en ik kwam terug met een passie.",
-              "Bij mijn ouders stond de tuin vol bloemen en planten, en dat vond ik altijd al mooi. Nu haal ik mijn inspiratie uit mijn reizen en de natuur om me heen. Zo groeit stap voor stap mijn eigen botanische tuin van metaal.",
-            ].map((text, i) => (
+            {t.story.map((text, i) => (
               <motion.p
                 key={i}
                 initial={{ opacity: 0, y: 20 }}
@@ -118,7 +117,7 @@ export default function OverContent() {
             <ResponsivePicture src={MARKET_SRC} sizes={MARKET_SIZES}>
               <img
                 src={MARKET_SRC}
-                alt="Gijs Gonlag bij zijn marktkraam"
+                alt={t.marketAlt}
                 loading="lazy"
                 className="w-full h-full object-cover"
               />
@@ -127,11 +126,10 @@ export default function OverContent() {
           <figcaption className="md:w-[272px] md:shrink-0">
             <div className="h-0.5 w-16 bg-copper" />
             <h3 className="mt-4 font-playfair text-[26px] leading-tight text-cream md:text-[30px]">
-              Waar het begon
+              {t.beganHeading}
             </h3>
             <p className="mt-3 font-inter text-[15px] leading-relaxed text-cream/70">
-              Op de markt, tussen mijn houten meubels en dieren van oud metaal. Een van de
-              beginpunten van Gijzerwerken.
+              {t.beganText}
             </p>
           </figcaption>
         </motion.figure>
@@ -140,9 +138,9 @@ export default function OverContent() {
       {/* Werkplaats */}
       <section className="py-20 px-6">
         <div className="max-w-6xl mx-auto">
-          <SectionHeader title="De Werkplaats" />
+          <SectionHeader title={t.workshopHeading} />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
-            {WORKSHOP_IMAGES.map((image, i) => (
+            {WORKSHOP_IMAGES.map((src, i) => (
               <motion.div
                 key={i}
                 initial={{ opacity: 0, y: 20 }}
@@ -150,7 +148,7 @@ export default function OverContent() {
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.6, delay: i * 0.1, ease: APPLE_EASE }}
               >
-                <ParallaxImage imageSrc={image.src} alt={image.alt} gradient="from-iron-700 via-iron-800 to-copper-dark" />
+                <ParallaxImage imageSrc={src} alt={t.workshopAlts[i]} gradient="from-iron-700 via-iron-800 to-copper-dark" />
               </motion.div>
             ))}
           </div>
@@ -160,7 +158,7 @@ export default function OverContent() {
       {/* Feiten strip */}
       <section className="py-16 bg-iron-800/50 border-y border-iron-700/50">
         <div className="max-w-4xl mx-auto px-6 flex flex-col md:flex-row items-center justify-around gap-8">
-          {FACTS.map((fact, i) => (
+          {facts.map((fact, i) => (
             <motion.div
               key={i}
               initial={{ opacity: 0, y: 20 }}
@@ -198,7 +196,7 @@ export default function OverContent() {
           transition={{ duration: 0.6, ease: APPLE_EASE }}
         >
           <p className="font-playfair text-2xl md:text-3xl text-cream">
-            Volg het proces op Instagram
+            {t.instagram}
           </p>
           <a
             href="https://instagram.com/gijzerwerken"

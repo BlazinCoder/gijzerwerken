@@ -4,15 +4,9 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { getDict, localePath, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
-
-const navLinks = [
-  { href: "/portfolio", label: "Portfolio" },
-  { href: "/over", label: "Over Gijs" },
-  { href: "/proces", label: "Het Proces" },
-  { href: "/contact", label: "Contact" },
-];
 
 const menuContainerVariants = {
   hidden: {},
@@ -28,7 +22,15 @@ const menuItemVariants = {
   },
 };
 
-export default function Navbar() {
+export default function Navbar({ lang }: { lang: Lang }) {
+  const dict = getDict(lang);
+  // Links blijven binnen de taal van de pagina.
+  const navLinks = [
+    { href: localePath(lang, "/portfolio"), label: dict.nav.portfolio },
+    { href: localePath(lang, "/over"), label: dict.nav.about },
+    { href: localePath(lang, "/proces"), label: dict.nav.process },
+    { href: localePath(lang, "/contact"), label: dict.nav.contact },
+  ];
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   const prefersReduced = useReducedMotion();
@@ -49,10 +51,10 @@ export default function Navbar() {
       >
         <div className="max-w-7xl mx-auto px-6 py-3 sm:py-5 flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="block">
+          <Link href={localePath(lang, "/")} className="block">
             <img
               src="/images/logo-white.png"
-              alt="Gijzerwerken - Upcycled Metaalkunst Logo"
+              alt={dict.site.logoAlt}
               className="h-16 sm:h-20 w-auto"
             />
           </Link>
@@ -83,7 +85,7 @@ export default function Navbar() {
           <button
             className="md:hidden relative w-11 h-11 flex flex-col justify-center items-center gap-1.5 z-[60]"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label={menuOpen ? "Menu sluiten" : "Menu openen"}
+            aria-label={menuOpen ? dict.nav.closeMenu : dict.nav.openMenu}
             aria-expanded={menuOpen}
           >
             <motion.span
@@ -133,7 +135,7 @@ export default function Navbar() {
             {/* Close button */}
             <button
               onClick={() => setMenuOpen(false)}
-              aria-label="Menu sluiten"
+              aria-label={dict.nav.closeMenu}
               className="absolute top-6 right-6 w-11 h-11 flex items-center justify-center text-cream text-3xl leading-none"
             >
               ×

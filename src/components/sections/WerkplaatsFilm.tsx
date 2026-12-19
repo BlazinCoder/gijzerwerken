@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import ResponsivePicture from "@/components/ui/ResponsivePicture";
+import { getDict, type Lang } from "@/i18n";
 
 const FILM_SRC = "/videos/gijs-film.mp4"; // 1920×1080, desktop
 const FILM_SRC_SMALL = "/videos/gijs-film-720.mp4"; // 1280×720, telefoons
 const START_POSTER = "/images/video/gijs-film-start.jpg"; // eerste beeld van de film
 const END_POSTER = "/images/video/gijs-film-poster.jpg"; // eindscherm (ook thumbnail in de JSON-LD)
-
-const TITLE = "In de werkplaats van Gijs";
 
 // Het vak telt als "in beeld" zolang minstens een kwart zichtbaar is.
 const IN_VIEW_RATIO = 0.25;
@@ -45,7 +44,8 @@ const SMALL_BUTTON =
  * Bewust zonder Framer Motion, transform of position: fixed (iOS-stacking rond de navbar).
  * De Engelse ondertitels staan vast in het beeld, middenonder: daar staat nooit een knop overheen.
  */
-export default function WerkplaatsFilm() {
+export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
+  const t = getDict(lang).film;
   const [screen, setScreenState] = useState<Screen>("pending");
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -318,7 +318,7 @@ export default function WerkplaatsFilm() {
 
   return (
     <section
-      aria-label={`Film: ${TITLE}`}
+      aria-label={t.label(t.title)}
       className="mx-auto mt-8 mb-2 max-w-7xl md:mt-10 md:mb-4"
     >
       <div
@@ -333,7 +333,7 @@ export default function WerkplaatsFilm() {
           playsInline
           preload="metadata"
           controls={fullscreen}
-          aria-label={`Film: ${TITLE}`}
+          aria-label={t.label(t.title)}
           onClick={onVideoClick}
           onPlay={onPlay}
           onPause={onPause}
@@ -353,7 +353,7 @@ export default function WerkplaatsFilm() {
             <button
               type="button"
               onClick={muted ? () => playWithSound(false) : soundOff}
-              aria-label={muted ? undefined : "Geluid uit"}
+              aria-label={muted ? undefined : t.soundOff}
               className={
                 muted
                   ? "absolute right-2 top-2 z-10 inline-flex h-11 items-center gap-2 rounded-full bg-copper-light pl-3.5 pr-4 font-inter text-sm font-semibold text-iron-900 shadow-md transition-colors hover:bg-ember-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-cream md:right-4 md:top-4"
@@ -364,7 +364,7 @@ export default function WerkplaatsFilm() {
                 <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" />
                 <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
               </svg>
-              {muted && "Geluid aan"}
+              {muted && t.soundOn}
             </button>
 
             {/* Linksonder: pauzeren / afspelen */}
@@ -372,7 +372,7 @@ export default function WerkplaatsFilm() {
               ref={playButtonRef}
               type="button"
               onClick={togglePlay}
-              aria-label={playing ? "Pauzeren" : "Afspelen"}
+              aria-label={playing ? t.pause : t.play}
               className={`${SMALL_BUTTON} bottom-2 left-2 md:bottom-4 md:left-4`}
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
@@ -388,7 +388,7 @@ export default function WerkplaatsFilm() {
             <button
               type="button"
               onClick={enterFullscreen}
-              aria-label="Groot beeld"
+              aria-label={t.fullscreen}
               className={`${SMALL_BUTTON} bottom-2 right-2 md:bottom-4 md:right-4`}
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -402,7 +402,7 @@ export default function WerkplaatsFilm() {
         {screen === "start" && (
           <BigPlayButton
             buttonRef={bigButtonRef}
-            label="Speel de film af"
+            label={t.playFilm}
             onClick={() => playWithSound(false)}
           />
         )}
@@ -420,7 +420,7 @@ export default function WerkplaatsFilm() {
             <span aria-hidden="true" className="absolute inset-0 rounded-[inherit] bg-iron-900/60" />
             <BigPlayButton
               buttonRef={bigButtonRef}
-              label="Speel opnieuw af"
+              label={t.playAgain}
               onClick={() => playWithSound(true)}
             />
           </>

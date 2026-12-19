@@ -6,6 +6,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { splitParagraphs, type PortfolioItem, type Category } from "@/data/portfolio";
 import Loupe from "@/components/ui/Loupe";
 import ResponsivePicture from "@/components/ui/ResponsivePicture";
+import { getDict, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -21,6 +22,8 @@ interface LightboxProps {
   onClose: () => void;
   onNavigate: (index: number) => void;
   initialPhotoIndex?: number;
+  /** Taal van de knoppen en labels; de werken in `items` zijn al in die taal. */
+  lang: Lang;
 }
 
 export default function Lightbox({
@@ -29,7 +32,9 @@ export default function Lightbox({
   onClose,
   onNavigate,
   initialPhotoIndex = 0,
+  lang,
 }: LightboxProps) {
+  const t = getDict(lang).lightbox;
   const item = items[currentIndex];
   const [imgError, setImgError] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(initialPhotoIndex);
@@ -137,7 +142,7 @@ export default function Lightbox({
         <button
           onClick={onClose}
           className="absolute -top-2 right-4 z-10 text-3xl text-cream/50 transition-colors hover:text-cream md:right-0"
-          aria-label="Sluiten"
+          aria-label={t.close}
         >
           &times;
         </button>
@@ -152,7 +157,7 @@ export default function Lightbox({
                 <button
                   onClick={goPhotoPrev}
                   className="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-iron-900/50 text-xl text-cream/70 transition-colors hover:bg-iron-900/80 hover:text-cream"
-                  aria-label="Vorige foto"
+                  aria-label={t.prevPhoto}
                 >
                   &#8249;
                 </button>
@@ -162,6 +167,7 @@ export default function Lightbox({
                 src={activePhoto}
                 imgRef={imgRef}
                 disabled={imgError}
+                lang={lang}
                 className="flex h-[50vh] w-full items-center justify-center md:h-[70vh]"
               >
                 {imgError ? (
@@ -194,7 +200,7 @@ export default function Lightbox({
                 <button
                   onClick={goPhotoNext}
                   className="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-iron-900/50 text-xl text-cream/70 transition-colors hover:bg-iron-900/80 hover:text-cream"
-                  aria-label="Volgende foto"
+                  aria-label={t.nextPhoto}
                 >
                   &#8250;
                 </button>
@@ -215,13 +221,13 @@ export default function Lightbox({
                           ? "border-copper"
                           : "border-transparent opacity-70 hover:opacity-100"
                       }`}
-                      aria-label={`Foto ${i + 1} van ${photos.length}`}
+                      aria-label={t.photoOf(i + 1, photos.length)}
                       aria-current={isActive}
                     >
                       <ResponsivePicture src={src} sizes="64px">
                         <img
                           src={src}
-                          alt={`${item.title} - foto ${i + 1}`}
+                          alt={t.thumbAlt(item.title, i + 1)}
                           className="h-16 w-16 object-cover"
                         />
                       </ResponsivePicture>
@@ -255,7 +261,7 @@ export default function Lightbox({
 
             {hasMultiplePhotos && (
               <span className="text-xs uppercase tracking-wider text-cream/40">
-                Foto {photoIndex + 1} / {photos.length}
+                {t.photoCount(photoIndex + 1, photos.length)}
               </span>
             )}
           </div>
@@ -267,10 +273,10 @@ export default function Lightbox({
             <button
               onClick={goItemPrev}
               className="flex items-center gap-2 transition-colors hover:text-cream"
-              aria-label="Vorig werk"
+              aria-label={t.prevWork}
             >
               <span aria-hidden="true">&larr;</span>
-              <span>Vorig werk</span>
+              <span>{t.prevWork}</span>
             </button>
             <span className="text-xs uppercase tracking-wider text-cream/30">
               {currentIndex + 1} / {items.length}
@@ -278,9 +284,9 @@ export default function Lightbox({
             <button
               onClick={goItemNext}
               className="flex items-center gap-2 transition-colors hover:text-cream"
-              aria-label="Volgend werk"
+              aria-label={t.nextWork}
             >
-              <span>Volgend werk</span>
+              <span>{t.nextWork}</span>
               <span aria-hidden="true">&rarr;</span>
             </button>
           </div>

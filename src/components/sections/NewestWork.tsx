@@ -2,18 +2,20 @@
 
 import { useState, useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { portfolioItems, splitParagraphs } from "@/data/portfolio";
+import { getPortfolioItems, splitParagraphs } from "@/data/portfolio";
 import Lightbox from "@/components/ui/Lightbox";
 import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
+import { getDict, type Lang } from "@/i18n";
 
-export default function NewestWork() {
+export default function NewestWork({ lang }: { lang: Lang }) {
+  const t = getDict(lang).portfolio;
   const reducedMotion = useReducedMotion();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [initialPhoto, setInitialPhoto] = useState(0);
 
   const newestItem = useMemo(
-    () => portfolioItems.find((item) => item.isNew),
-    []
+    () => getPortfolioItems(lang).find((item) => item.isNew),
+    [lang]
   );
 
   if (!newestItem) return null;
@@ -75,7 +77,7 @@ export default function NewestWork() {
           />
         </svg>
         <span className="text-sm tracking-widest uppercase text-copper font-inter">
-          Nieuwste werk
+          {t.newestWork}
         </span>
       </motion.div>
 
@@ -85,7 +87,7 @@ export default function NewestWork() {
           type="button"
           onClick={() => openLightbox(0)}
           className="group relative block w-fit max-w-full justify-self-center bg-iron-800 rounded-lg overflow-hidden focus:outline-none focus:ring-2 focus:ring-copper"
-          aria-label={`Open ${newestItem.title} in lightbox`}
+          aria-label={t.openInLightbox(newestItem.title)}
         >
           {/* Hele foto in beeld: begrensd op kolombreedte én 500px hoogte, met behoud van
               verhouding — een staande foto wordt smaller in plaats van afgekapt. */}
@@ -101,7 +103,7 @@ export default function NewestWork() {
           {/* Verkocht-chip — zelfde stijl als PortfolioCard */}
           {newestItem.isSold && (
             <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-sm bg-rust/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-cream shadow-md backdrop-blur-[2px]">
-              Verkocht
+              {t.sold}
             </span>
           )}
         </motion.button>
@@ -125,7 +127,7 @@ export default function NewestWork() {
                     rel="noopener noreferrer"
                     className="underline underline-offset-4 hover:text-cream"
                   >
-                    Bied mee of doneer
+                    {t.bidOrDonate}
                   </a>
                 </>
               )}
@@ -146,7 +148,7 @@ export default function NewestWork() {
             onClick={() => openLightbox(0)}
             className="mt-6 inline-flex items-center gap-2 text-sm tracking-widest uppercase text-copper transition-colors hover:text-copper-light self-start"
           >
-            Bekijk details
+            {t.viewDetails}
             <span aria-hidden="true">&rarr;</span>
           </button>
 
@@ -169,7 +171,7 @@ export default function NewestWork() {
                     type="button"
                     onClick={() => openLightbox(photoIdx)}
                     className="relative w-20 h-20 overflow-hidden rounded-md bg-iron-800 transition-all hover:scale-105 focus:outline-none focus:ring-2 focus:ring-copper"
-                    aria-label={`Open foto ${photoIdx + 1} van ${newestItem.title}`}
+                    aria-label={t.openPhotoOf(photoIdx + 1, newestItem.title)}
                   >
                     <ResponsivePicture src={src} sizes="80px">
                       <img
@@ -194,6 +196,7 @@ export default function NewestWork() {
           items={[newestItem]}
           currentIndex={0}
           initialPhotoIndex={initialPhoto}
+          lang={lang}
           onClose={() => setLightboxOpen(false)}
           onNavigate={() => {
             /* single item; no inter-item nav */

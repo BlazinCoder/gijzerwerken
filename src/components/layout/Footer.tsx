@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { getDict, localePath, type Lang } from "@/i18n";
 
-export default function Footer() {
+export default function Footer({ lang }: { lang: Lang }) {
   return (
     <footer className="relative bg-iron-800 border-t border-iron-700/50">
       {/* Subtle steel texture */}
@@ -15,10 +16,10 @@ export default function Footer() {
       <div className="relative max-w-7xl mx-auto px-6 py-12">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           {/* Logo */}
-          <Link href="/" className="block">
+          <Link href={localePath(lang, "/")} className="block">
             <img
               src="/images/logo-white.png"
-              alt="Gijzerwerken - Upcycled Metaalkunst Logo"
+              alt={getDict(lang).site.logoAlt}
               className="h-8 w-auto opacity-80 hover:opacity-100 transition-opacity"
             />
           </Link>

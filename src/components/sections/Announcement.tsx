@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { announcement } from "@/data/announcement";
+import type { Lang } from "@/i18n";
 
 /**
  * Bericht van Gijs: kop links, tekst rechts (vanaf md), tussen twee dunne koperen lijnen.
  * Staat standaard in de HTML en verdwijnt in de browser vanaf `announcement.hideFrom`.
  * De eerste render is altijd "tonen" (gelijk aan de server-HTML), dus geen hydration-fout.
  */
-export default function Announcement() {
+export default function Announcement({ lang }: { lang: Lang }) {
   const [expired, setExpired] = useState(false);
+  const { heading, text } = announcement[lang];
 
   useEffect(() => {
     // Ongeldige datum → NaN → nooit verlopen: het blok blijft dan gewoon staan.
@@ -28,10 +30,10 @@ export default function Announcement() {
           id="bericht-van-gijs"
           className="font-playfair text-[28px] leading-tight text-cream [text-wrap:balance] md:text-[34px]"
         >
-          {announcement.heading}
+          {heading}
         </h2>
         <p className="font-inter text-[17px] leading-[1.65] text-cream/80">
-          {announcement.text}
+          {text}
         </p>
       </div>
     </section>

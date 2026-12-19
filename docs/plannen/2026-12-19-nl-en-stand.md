@@ -10,13 +10,13 @@ Baseline (export vóór stap 1, mét de nieuwe Over-tekst): `~/gijzerwerken-base
 - [x] Branch `nl-en`, baseline, opdracht + stand in `docs/plannen/`.
 
 ## Volgorde (elke knip = eigen commit, build groen)
-1. [ ] Architectuur: `src/app/(nl)/…` + `src/app/en/…` met elk een root layout; 404's; `postbuild`; `src/i18n/config.ts`. NL-vergelijking groen.
-2. [ ] Woordenlijsten `src/i18n/nl.ts` + `en.ts`, `lang`-prop door alle componenten, `en`-blokken in `portfolio.ts`.
-3. [ ] Taalknop in de navbar.
-4. [ ] Vertalen + `docs/vertaling-nl-en.md` (twijfelzinnen bovenaan).
-5. [ ] Contactformulier (verborgen veld `taal`, onderwerp altijd NL).
-6. [ ] Google: hreflang, canonical, og:locale, inLanguage, `app/sitemap.ts`, Engelse deelafbeelding.
-7. [ ] Automatische taalkeuze op `/`.
+1. [x] Architectuur, deel 1: pagina's naar `src/app/(nl)/…`, Nederlandse 404 via `niet-gevonden` + `postbuild`, testserver en vergelijkscript. Commit `de5bafb`. NL-vergelijking groen.
+2. [ ] **Knip 2 (gebouwd, bij de reviewer, nog niet gecommit):** woordenlijsten `src/i18n/{config,nl,en,index,metadata}.ts`, `lang`-prop door alle componenten, `en`-blokken + `captionEn` in `portfolio.ts`, `src/app/en/…` met eigen root layout (`components/layout/RootDocument.tsx` gedeeld), per pagina een gedeeld `view.tsx` naast de Nederlandse pagina, Engelse 404 + controle in postbuild, contactformulier (stap 5: veld `taal`, onderwerp altijd NL), hreflang/canonical/og:locale/inLanguage (stap 6, behalve sitemap). `tsc` en build groen (63 pagina's), NL-vergelijking: alle 28 pagina's gelijk, alleen og:locale, hreflang en inLanguage erbij.
+3. [ ] Taalknop in de navbar: `components/layout/LanguageSwitch.tsx` staat klaar (nog niet in `Navbar.tsx` gezet, nog niet gemeten op 360/768).
+4. [ ] `docs/vertaling-nl-en.md` (twijfelzinnen bovenaan); eenmalig genereren uit de woordenlijsten met `npx tsx` (tsx staat lokaal).
+5. [x] Contactformulier: zit in knip 2.
+6. [ ] Google: `src/app/sitemap.ts` staat klaar (56 URL's, zonder lastmod), `public/sitemap.xml` is `git rm`; oude adressen bewaard in de scratchpad om te vergelijken. `public/og-image-en.png` gemaakt (`node scripts/generate-og-image.mjs en`). Nog bouwen en vergelijken.
+7. [ ] Automatische taalkeuze op `/`: inline script als eerste in `<body>` van de Nederlandse layout, met een controle op `location.pathname === "/"` (zo is er geen flits; bij klikken binnen de site draait het niet opnieuw).
 8. [ ] Controle (NL-vergelijking, achtergebleven Nederlands, Playwright 360/390/768/820/1440), reviewer, CLAUDE.md.
 9. [ ] Tag `checkpoint-voor-nl-en` op main, samenvoegen, push, live controle, samenvatting.
 

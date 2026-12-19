@@ -1,7 +1,7 @@
 // Draait na `next build` (npm-script "postbuild", dus ook op Cloudflare Pages).
 // 1. Zet de Nederlandse 404 op zijn plek: out/niet-gevonden.html → out/404.html.
 //    Met twee root layouts maakt Next zelf alleen een kale 404.html zonder menu.
-// 2. Controleert de 404's en stopt de build (exit 1) als er iets niet klopt.
+// 2. Controleert de 404's van beide talen en stopt de build (exit 1) als er iets niet klopt.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -43,5 +43,8 @@ function check404(file, expect) {
 }
 
 check404(target, { lang: "nl", text: "Deze pagina is nog in de smederij" });
+// De Engelse 404 komt rechtstreeks uit src/app/en/404/page.tsx; Cloudflare Pages serveert bij een
+// onbekend adres de dichtstbijzijnde 404.html, dus onder /en/ deze.
+check404(path.join(out, "en", "404.html"), { lang: "en-GB", text: "This page is still in the forge" });
 
-console.log("✓ postbuild: out/404.html (nl) op zijn plek en gecontroleerd.");
+console.log("✓ postbuild: out/404.html (nl) en out/en/404.html (en) op hun plek en gecontroleerd.");

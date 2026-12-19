@@ -3,14 +3,14 @@
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import ContactForm from "@/components/ui/ContactForm";
+import { getDict, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
+// Label, waarde en ondertekst van "location" en het label van "email" komen uit de woordenlijst.
 const INFO_ITEMS = [
   {
-    label: "Locatie",
-    value: "Schiedam, Zuid-Holland",
-    sub: "Op afspraak te bezoeken",
+    key: "location",
     icon: (
       <svg
         className="h-5 w-5 text-copper"
@@ -35,7 +35,7 @@ const INFO_ITEMS = [
     ),
   },
   {
-    label: "E-mail",
+    key: "email",
     value: "info@gijzerwerken.com",
     href: "mailto:info@gijzerwerken.com",
     icon: (
@@ -56,7 +56,7 @@ const INFO_ITEMS = [
     ),
   },
   {
-    label: "Instagram",
+    key: "instagram",
     value: "@gijzerwerken",
     href: "https://instagram.com/gijzerwerken",
     external: true,
@@ -85,19 +85,27 @@ const INFO_ITEMS = [
   },
 ] as const;
 
-export default function ContactContent() {
+export default function ContactContent({ lang }: { lang: Lang }) {
+  const t = getDict(lang).contact;
   const searchParams = useSearchParams();
+  // De parameternamen zijn in beide talen gelijk: /en/contact?onderwerp=Maatwerk&stuk=… werkt ook.
   const onderwerp = searchParams.get("onderwerp") ?? undefined;
   const stuk = searchParams.get("stuk");
-  const defaultBericht = stuk
-    ? `Ik heb een vraag over: ${stuk}`
-    : undefined;
+  const defaultBericht = stuk ? t.questionAbout(stuk) : undefined;
+
+  const infoItems = INFO_ITEMS.map((item) => {
+    if (item.key === "location") {
+      return { ...item, label: t.location, value: t.locationValue, sub: t.locationSub };
+    }
+    return { ...item, label: item.key === "email" ? t.email : "Instagram" };
+  });
 
   return (
     <div className="mt-12 grid grid-cols-1 lg:grid-cols-5 gap-12 lg:gap-16">
           {/* Form column */}
           <div className="lg:col-span-3">
             <ContactForm
+              lang={lang}
               defaultOnderwerp={onderwerp}
               defaultBericht={defaultBericht}
             />
@@ -105,9 +113,9 @@ export default function ContactContent() {
 
           {/* Info column */}
           <div className="lg:col-span-2">
-            {INFO_ITEMS.map((item, i) => (
+            {infoItems.map((item, i) => (
               <motion.div
-                key={item.label}
+                key={item.key}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
@@ -151,7 +159,7 @@ export default function ContactContent() {
             >
               <img
                 src="/images/portfolio/gijs-marktkraam.jpg"
-                alt="Gijs bij zijn marktkraam met al zijn werk"
+                alt={t.marketAlt}
                 className="w-full h-full object-cover"
               />
             </motion.div>

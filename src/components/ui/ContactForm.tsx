@@ -2,17 +2,35 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { getDict, type Dictionary, type Lang } from "@/i18n";
 
 const FORMSPREE_URL = "https://formspree.io/f/mwvynbyl";
 
-const ONDERWERPEN = [
-  "Maatwerk aanvraag",
-  "Vraag over een kunstwerk",
-  "Samenwerking",
-  "Overig",
-] as const;
+type FormTexts = Dictionary["contact"]["form"];
+type SubjectKey = keyof FormTexts["subjects"];
+
+const SUBJECT_KEYS = ["maatwerk", "kunstwerk", "samenwerking", "overig"] as const satisfies readonly SubjectKey[];
+
+// Het onderwerp komt in elke taal in het Nederlands bij Gijs aan: de waarde van elke optie is de
+// Nederlandse tekst, alleen het zichtbare label volgt de taal van de pagina.
+const SUBJECT_VALUES = getDict("nl").contact.form.subjects;
+
+/**
+ * `?onderwerp=` uit een link (bv. "Maatwerk" vanaf een detailpagina) → de optie die daarbij hoort.
+ * Vergelijkt met de sleutel en met de Nederlandse en de vertaalde tekst; onbekend = de eerste optie.
+ */
+function subjectFromParam(param: string | undefined, labels: FormTexts["subjects"]): SubjectKey {
+  const wanted = param?.trim().toLowerCase();
+  if (!wanted) return SUBJECT_KEYS[0];
+  return (
+    SUBJECT_KEYS.find((key) =>
+      [key, SUBJECT_VALUES[key], labels[key]].some((text) => text.toLowerCase().startsWith(wanted)),
+    ) ?? SUBJECT_KEYS[0]
+  );
+}
 
 interface ContactFormProps {
+  lang: Lang;
   defaultOnderwerp?: string;
   defaultBericht?: string;
 }
@@ -23,20 +41,20 @@ interface FormErrors {
   message?: string;
 }
 
-function validate(data: FormData): FormErrors {
+function validate(data: FormData, t: FormTexts): FormErrors {
   const errors: FormErrors = {};
   const name = (data.get("name") as string | null)?.trim() ?? "";
   const email = (data.get("email") as string | null)?.trim() ?? "";
   const message = (data.get("message") as string | null)?.trim() ?? "";
 
   if (name.length < 2) {
-    errors.name = "Vul je naam in (minimaal 2 tekens)";
+    errors.name = t.errorName;
   }
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = "Vul een geldig e-mailadres in";
+    errors.email = t.errorEmail;
   }
   if (message.length < 10) {
-    errors.message = "Bericht moet minimaal 10 tekens bevatten";
+    errors.message = t.errorMessage;
   }
   return errors;
 }
@@ -51,9 +69,11 @@ const labelClasses =
   "mb-2 block text-sm tracking-widest uppercase text-cream/70";
 
 export default function ContactForm({
+  lang,
   defaultOnderwerp,
   defaultBericht,
 }: ContactFormProps) {
+  const t = getDict(lang).contact.form;
   const [formState, setFormState] = useState<
     "idle" | "submitting" | "success" | "error"
   >("idle");
@@ -62,7 +82,7 @@ export default function ContactForm({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const validationErrors = validate(formData);
+    const validationErrors = validate(formData, t);
 
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -126,16 +146,16 @@ export default function ContactForm({
         </motion.svg>
 
         <h3 className="mt-6 font-playfair text-2xl text-cream">
-          Bericht verzonden!
+          {t.sentHeading}
         </h3>
         <p className="mt-2 text-cream/70">
-          Bedankt! Gijs neemt zo snel mogelijk contact op.
+          {t.sentText}
         </p>
         <button
           onClick={() => setFormState("idle")}
           className="mt-6 text-sm tracking-widest uppercase text-copper transition-colors duration-300 hover:text-copper-light"
         >
-          Nog een bericht sturen
+          {t.sendAnother}
         </button>
       </motion.div>
     );
@@ -156,6 +176,9 @@ export default function ContactForm({
       onSubmit={handleSubmit}
       noValidate
     >
+      {/* Taal van de pagina, zodat Gijs ziet in welke taal hij kan antwoorden */}
+      <input type="hidden" name="taal" value={lang} />
+
       {/* Naam */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -164,7 +187,7 @@ export default function ContactForm({
         className="mb-5"
       >
         <label htmlFor="contact-name" className={labelClasses}>
-          Naam <span className="text-copper">*</span>
+          {t.name} <span className="text-copper">*</span>
         </label>
         <input
           type="text"
@@ -172,7 +195,7 @@ export default function ContactForm({
           name="name"
           required
           minLength={2}
-          placeholder="Je naam"
+          placeholder={t.namePlaceholder}
           aria-required="true"
           aria-invalid={errors.name ? "true" : undefined}
           aria-describedby={errors.name ? "name-error" : undefined}
@@ -193,14 +216,14 @@ export default function ContactForm({
         className="mb-5"
       >
         <label htmlFor="contact-email" className={labelClasses}>
-          E-mailadres <span className="text-copper">*</span>
+          {t.email} <span className="text-copper">*</span>
         </label>
         <input
           type="email"
           id="contact-email"
           name="email"
           required
-          placeholder="je@email.nl"
+          placeholder={t.emailPlaceholder}
           aria-required="true"
           aria-invalid={errors.email ? "true" : undefined}
           aria-describedby={errors.email ? "email-error" : undefined}
@@ -221,13 +244,13 @@ export default function ContactForm({
         className="mb-5"
       >
         <label htmlFor="contact-phone" className={labelClasses}>
-          Telefoon <span className="text-cream/30">(optioneel)</span>
+          {t.phone} <span className="text-cream/30">{t.optional}</span>
         </label>
         <input
           type="tel"
           id="contact-phone"
           name="phone"
-          placeholder="06 - 1234 5678"
+          placeholder={t.phonePlaceholder}
           className={inputClasses}
         />
       </motion.div>
@@ -240,18 +263,18 @@ export default function ContactForm({
         className="mb-5"
       >
         <label htmlFor="contact-subject" className={labelClasses}>
-          Onderwerp
+          {t.subject}
         </label>
         <div className="relative">
           <select
             id="contact-subject"
             name="_subject"
-            defaultValue={defaultOnderwerp ?? ONDERWERPEN[0]}
+            defaultValue={SUBJECT_VALUES[subjectFromParam(defaultOnderwerp, t.subjects)]}
             className={`${inputClasses} appearance-none pr-10`}
           >
-            {ONDERWERPEN.map((o) => (
-              <option key={o} value={o}>
-                {o}
+            {SUBJECT_KEYS.map((key) => (
+              <option key={key} value={SUBJECT_VALUES[key]}>
+                {t.subjects[key]}
               </option>
             ))}
           </select>
@@ -281,7 +304,7 @@ export default function ContactForm({
         className="mb-6"
       >
         <label htmlFor="contact-message" className={labelClasses}>
-          Bericht <span className="text-copper">*</span>
+          {t.message} <span className="text-copper">*</span>
         </label>
         <textarea
           id="contact-message"
@@ -289,7 +312,7 @@ export default function ContactForm({
           required
           minLength={10}
           rows={5}
-          placeholder="Waar kan Gijs je mee helpen?"
+          placeholder={t.messagePlaceholder}
           defaultValue={defaultBericht}
           aria-required="true"
           aria-invalid={errors.message ? "true" : undefined}
@@ -315,7 +338,7 @@ export default function ContactForm({
           className="mb-4 rounded-lg border border-rust/30 bg-rust/10 px-4 py-3 text-sm text-cream/80"
           role="alert"
         >
-          Er ging iets mis. Probeer het opnieuw of stuur een mail naar{" "}
+          {t.failed}{" "}
           <a
             href="mailto:info@gijzerwerken.com"
             className="text-copper underline hover:text-copper-light"
@@ -340,10 +363,10 @@ export default function ContactForm({
           {formState === "submitting" ? (
             <>
               <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-iron-900/30 border-t-iron-900" />
-              Verzenden…
+              {t.sending}
             </>
           ) : (
-            "Verstuur bericht"
+            t.submit
           )}
         </button>
       </motion.div>

@@ -11,9 +11,12 @@ import {
 import type { ProcessStep } from "@/data/portfolio";
 import SectionHeader from "@/components/ui/SectionHeader";
 import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
+import { getDict, type Lang } from "@/i18n";
 
 interface MaakProcesProps {
+  /** De stappen, al in de taal van de pagina (getPortfolioItems). */
   steps: ProcessStep[];
+  lang: Lang;
 }
 
 // Per-foto crop-focus voor gepaarde (aspect-[3/4]) foto's; default is center.
@@ -127,10 +130,12 @@ function MaakProcesStap({
   step,
   index,
   reduced,
+  lang,
 }: {
   step: ProcessStep;
   index: number;
   reduced: boolean;
+  lang: Lang;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
@@ -163,7 +168,7 @@ function MaakProcesStap({
               key={src}
               src={src}
               alt={
-                paired ? `${step.caption} — foto ${i + 1}` : step.caption
+                paired ? getDict(lang).detail.stepPhotoAlt(step.caption, i + 1) : step.caption
               }
               paired={paired}
             />
@@ -182,7 +187,7 @@ function MaakProcesStap({
   );
 }
 
-export default function MaakProces({ steps }: MaakProcesProps) {
+export default function MaakProces({ steps, lang }: MaakProcesProps) {
   const lineRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
 
@@ -194,7 +199,7 @@ export default function MaakProces({ steps }: MaakProcesProps) {
 
   return (
     <section>
-      <SectionHeader title="Het maakproces" centered={false} />
+      <SectionHeader title={getDict(lang).detail.makingProcess} centered={false} />
       <div ref={lineRef} className="relative mx-auto mt-16 max-w-3xl">
         {/* Background line */}
         <div
@@ -215,6 +220,7 @@ export default function MaakProces({ steps }: MaakProcesProps) {
               step={step}
               index={i}
               reduced={!!reduced}
+              lang={lang}
             />
           ))}
         </div>

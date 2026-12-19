@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import type { PortfolioItem, Category } from "@/data/portfolio";
 import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
+import { getDict, localePath, type Lang } from "@/i18n";
 
 const CATEGORY_GRADIENTS: Record<Category, string> = {
   sculpturen: "from-iron-700 via-iron-800 to-copper-dark",
@@ -13,7 +14,10 @@ const CATEGORY_GRADIENTS: Record<Category, string> = {
 };
 
 interface PortfolioCardProps {
+  /** Het werk, al in de taal van de pagina (getPortfolioItems). */
   item: PortfolioItem;
+  /** Taal van de chips, labels en de link naar de detailpagina. */
+  lang: Lang;
   onClick?: () => void;
   isLarge?: boolean;
   linkToDetail?: boolean;
@@ -30,12 +34,14 @@ function squareCardSizes(r = 1): string {
 
 export default function PortfolioCard({
   item,
+  lang,
   onClick,
   isLarge = false,
   linkToDetail = false,
   showPreviewButton = false,
   sizes,
 }: PortfolioCardProps) {
+  const t = getDict(lang).portfolio;
   const cardRef = useRef<HTMLDivElement>(null);
   const [enableTilt, setEnableTilt] = useState(false);
   const [imgError, setImgError] = useState(false);
@@ -116,12 +122,12 @@ export default function PortfolioCard({
         <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
           {item.showNewBadge && (
             <span className="rounded-sm bg-copper/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-iron-900 shadow-md backdrop-blur-[2px]">
-              Nieuw
+              {t.newBadge}
             </span>
           )}
           {item.isSold && (
             <span className="rounded-sm bg-rust/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-cream shadow-md backdrop-blur-[2px]">
-              Verkocht
+              {t.sold}
             </span>
           )}
           {item.auction && (
@@ -137,7 +143,7 @@ export default function PortfolioCard({
         <button
           type="button"
           onClick={handlePreviewClick}
-          aria-label={`Bekijk ${item.title} in groot formaat`}
+          aria-label={t.viewLarge(item.title)}
           className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-iron-900/70 text-cream opacity-0 backdrop-blur-sm transition-all hover:bg-copper hover:text-iron-900 group-hover:opacity-100 focus:opacity-100"
         >
           <svg
@@ -189,7 +195,7 @@ export default function PortfolioCard({
       className="h-full"
     >
       {linkToDetail ? (
-        <Link href={`/portfolio/${item.id}`} className="block h-full">
+        <Link href={localePath(lang, `/portfolio/${item.id}`)} className="block h-full">
           {cardInner}
         </Link>
       ) : (

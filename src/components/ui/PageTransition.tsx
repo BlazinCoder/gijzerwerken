@@ -13,8 +13,8 @@ export default function PageTransition({
   const prefersReduced = useReducedMotion();
   const pathname = usePathname();
   const duration = prefersReduced ? 0 : 0.4;
-  // Geen gloed over het hele scherm bij de homepage-intro: daar spelen de vonken rond het logo
-  const showGlow = pathname !== "/";
+  // Geen gloed over het hele scherm bij de homepage-intro (/ en /en): daar spelen de vonken rond het logo
+  const showGlow = pathname !== "/" && pathname !== "/en";
 
   return (
     <div className="relative">

@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  CATEGORY_LABELS,
-  portfolioItems,
+  getPortfolioItems,
   splitParagraphs,
   type PortfolioItem,
 } from "@/data/portfolio";
+import { getDict, localePath, type Lang } from "@/i18n";
 import PortfolioCard from "@/components/ui/PortfolioCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import MaakProces from "@/components/sections/MaakProces";
@@ -18,10 +18,13 @@ import ResponsivePicture from "@/components/ui/ResponsivePicture";
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
 interface PortfolioDetailContentProps {
+  /** Het werk, al in de taal van de pagina (getPortfolioItemBySlug(slug, lang)). */
   item: PortfolioItem;
+  lang: Lang;
 }
 
-function pickRelated(current: PortfolioItem, max = 3): PortfolioItem[] {
+function pickRelated(current: PortfolioItem, lang: Lang, max = 3): PortfolioItem[] {
+  const portfolioItems = getPortfolioItems(lang);
   const sameCategory = portfolioItems.filter(
     (i) => i.id !== current.id && i.category === current.category,
   );
@@ -32,7 +35,9 @@ function pickRelated(current: PortfolioItem, max = 3): PortfolioItem[] {
   return [...sameCategory, ...others].slice(0, max);
 }
 
-export default function PortfolioDetailContent({ item }: PortfolioDetailContentProps) {
+export default function PortfolioDetailContent({ item, lang }: PortfolioDetailContentProps) {
+  const dict = getDict(lang);
+  const t = dict.detail;
   const images = useMemo(
     () => (item.images && item.images.length > 0 ? item.images : [item.imageSrc]),
     [item.images, item.imageSrc],
@@ -40,7 +45,7 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
   const [activeIdx, setActiveIdx] = useState(0);
   const [imgError, setImgError] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
-  const related = useMemo(() => pickRelated(item, 3), [item]);
+  const related = useMemo(() => pickRelated(item, lang, 3), [item, lang]);
 
   useEffect(() => {
     setActiveIdx(0);
@@ -64,16 +69,17 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
     return () => window.removeEventListener("keydown", handleKey);
   }, [handleKey]);
 
-  const contactHref = `/contact?onderwerp=Maatwerk&stuk=${encodeURIComponent(item.title)}`;
+  // De parameternamen en "Maatwerk" zijn in beide talen gelijk (zie ContactForm); `stuk` is de titel in de taal van de pagina.
+  const contactHref = `${localePath(lang, "/contact")}?onderwerp=Maatwerk&stuk=${encodeURIComponent(item.title)}`;
 
   return (
     <main className="min-h-screen bg-iron-900 px-4 page-top pb-24 md:pb-32">
       <div className="mx-auto max-w-6xl">
         <Link
-          href="/portfolio"
+          href={localePath(lang, "/portfolio")}
           className="inline-flex items-center text-sm uppercase tracking-widest text-copper hover:text-copper-light transition-colors"
         >
-          ← Terug naar portfolio
+          {t.back}
         </Link>
 
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
@@ -87,6 +93,7 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
               src={images[activeIdx]}
               imgRef={imgRef}
               disabled={imgError}
+              lang={lang}
               className="rounded-lg ring-1 ring-iron-700 bg-iron-800"
             >
               <AnimatePresence mode="wait">
@@ -102,7 +109,7 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
                     <motion.img
                       ref={imgRef}
                       src={images[activeIdx]}
-                      alt={`${item.title} — foto ${activeIdx + 1} van ${images.length}`}
+                      alt={t.photoAlt(item.title, activeIdx + 1, images.length)}
                       loading="eager"
                       fetchPriority="high"
                       initial={{ opacity: 0 }}
@@ -124,7 +131,7 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
                     key={src}
                     type="button"
                     onClick={() => setActiveIdx(idx)}
-                    aria-label={`Toon foto ${idx + 1}`}
+                    aria-label={t.showPhoto(idx + 1)}
                     className={`h-16 w-16 md:h-20 md:w-20 overflow-hidden rounded-md transition-all ${
                       idx === activeIdx
                         ? "ring-2 ring-copper"
@@ -163,16 +170,16 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
               className="mt-4 flex flex-wrap items-center gap-3"
             >
               <span className="inline-block rounded-full border border-copper/30 bg-copper/10 px-4 py-1 text-sm text-copper">
-                {CATEGORY_LABELS[item.category]}
+                {dict.portfolio.categories[item.category]}
               </span>
               {item.showNewBadge && (
                 <span className="inline-block rounded-sm bg-copper/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-iron-900 shadow-md backdrop-blur-[2px]">
-                  Nieuw
+                  {dict.portfolio.newBadge}
                 </span>
               )}
               {item.isSold && (
                 <span className="inline-block rounded-sm bg-rust/90 px-2.5 py-1 text-[10px] md:text-xs font-medium uppercase tracking-[0.2em] text-cream shadow-md backdrop-blur-[2px]">
-                  Verkocht
+                  {dict.portfolio.sold}
                 </span>
               )}
               {item.auction && (
@@ -203,14 +210,14 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
             >
               <div>
                 <dt className="text-xs uppercase tracking-widest text-copper">
-                  Materiaal
+                  {t.material}
                 </dt>
                 <dd className="mt-1 text-sm text-cream/70">{item.material}</dd>
               </div>
               {item.dimensions && (
                 <div>
                   <dt className="text-xs uppercase tracking-widest text-copper">
-                    Afmetingen
+                    {t.dimensions}
                   </dt>
                   <dd className="mt-1 text-sm text-cream/70">{item.dimensions}</dd>
                 </div>
@@ -235,21 +242,20 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
                       rel="noopener noreferrer"
                       className="mt-4 inline-flex items-center rounded-lg bg-copper px-6 py-3 font-semibold text-iron-900 transition-colors hover:bg-copper-light"
                     >
-                      Bied mee of doneer →
+                      {t.bidOrDonate}
                     </a>
                   )}
                 </>
               ) : item.isSold ? (
                 <>
                   <p className="text-sm md:text-base text-cream/70">
-                    Dit werk is verkocht — maar Gijs maakt graag een vergelijkbaar
-                    stuk op maat.
+                    {t.soldText}
                   </p>
                   <Link
                     href={contactHref}
                     className="mt-4 inline-flex items-center rounded-lg bg-copper px-6 py-3 font-semibold text-iron-900 transition-colors hover:bg-copper-light"
                   >
-                    Informeer naar de mogelijkheden →
+                    {t.soldCta}
                   </Link>
                 </>
               ) : (
@@ -257,7 +263,7 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
                   href={contactHref}
                   className="inline-flex items-center rounded-lg bg-copper px-6 py-3 font-semibold text-iron-900 transition-colors hover:bg-copper-light"
                 >
-                  Interesse? Neem contact op →
+                  {t.cta}
                 </Link>
               )}
             </motion.div>
@@ -267,18 +273,18 @@ export default function PortfolioDetailContent({ item }: PortfolioDetailContentP
         {/* Maakproces */}
         {item.process && item.process.length > 0 && (
           <div className="mt-24 md:mt-32">
-            <MaakProces steps={item.process} />
+            <MaakProces steps={item.process} lang={lang} />
           </div>
         )}
 
         {/* Meer werk */}
         {related.length > 0 && (
           <section className="mt-24 md:mt-32">
-            <SectionHeader title="Meer werk" centered={false} />
+            <SectionHeader title={t.moreWork} centered={false} />
             <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
               {related.map((rel) => (
                 <div key={rel.id} className="aspect-square">
-                  <PortfolioCard item={rel} linkToDetail />
+                  <PortfolioCard item={rel} lang={lang} linkToDetail />
                 </div>
               ))}
             </div>

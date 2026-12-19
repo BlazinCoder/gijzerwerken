@@ -4,6 +4,7 @@ import { useRef } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import ResponsivePicture from "@/components/ui/ResponsivePicture";
+import { getDict, localePath, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -15,48 +16,34 @@ interface ProcessStep {
   imageSrc?: string;
 }
 
-const PROCESS_STEPS: ProcessStep[] = [
+// Beeld en nummer per stap; titel en tekst staan in de woordenlijst (process.steps), in dezelfde volgorde.
+const STEP_VISUALS = [
   {
     number: "01",
-    title: "Inspiratie & Ontwerp",
-    description:
-      "Elk project begint met een idee — soms van een klant, soms van een toevallige vondst op de sloop. Gijs schetst het ontwerp op papier, bepaalt de verhoudingen en kiest welke materialen het verhaal het beste vertellen.",
     gradient: "from-iron-700 via-iron-800 to-copper-dark",
     imageSrc: "/images/portfolio/roos-moederdag.jpg",
   },
   {
     number: "02",
-    title: "Materiaal Verzamelen",
-    description:
-      "Op zoek naar het juiste materiaal bezoekt Gijs sloopterreinen, recyclingbedrijven en oude fabrieken. Elk stuk metaal heeft een eigen karakter — roestpatronen, buigingen en texturen die het verhaal van het kunstwerk vormen.",
     gradient: "from-copper-dark via-iron-700 to-iron-800",
     imageSrc: "/images/portfolio/honda-zwaan.jpg",
   },
   {
     number: "03",
-    title: "Vormen & Lassen",
-    description:
-      "Met slijptol, pers en lasapparaat worden de losse onderdelen samengevoegd tot een geheel. Dit is waar het echte vakwerk zit: millimeter voor millimeter wordt het ontwerp werkelijkheid. Elke las wordt met de hand gezet.",
     gradient: "from-iron-800 via-iron-700 to-iron-600",
     imageSrc: "/images/portfolio/smoker.jpg",
   },
   {
     number: "04",
-    title: "Afwerking & Patina",
-    description:
-      "Na het vormen volgt de afwerking. Sommige stukken worden gepolijst voor een strak resultaat, andere worden bewust ruw gelaten of behandeld met een patina. De afwerking bepaalt het karakter — industrieel, elegant of verweerd.",
     gradient: "from-rust via-copper-dark to-iron-800",
     imageSrc: "/images/portfolio/zonnebloem.jpg",
   },
   {
     number: "05",
-    title: "Het Eindresultaat",
-    description:
-      "Na dagen of weken werk staat het kunstwerk er. Klaar om een plek te krijgen in een huis, tuin of openbare ruimte. Elk stuk is uniek, volledig met de hand gemaakt, en vertelt het verhaal van het materiaal waaruit het is geboren.",
     gradient: "from-copper-dark via-iron-800 to-iron-700",
     imageSrc: "/images/portfolio/tulpenboeket.jpg",
   },
-];
+] as const;
 
 function TimelineStep({
   step,
@@ -125,7 +112,9 @@ function TimelineStep({
   );
 }
 
-export default function ProcesContent() {
+export default function ProcesContent({ lang }: { lang: Lang }) {
+  const t = getDict(lang).process;
+  const steps: ProcessStep[] = STEP_VISUALS.map((visual, i) => ({ ...visual, ...t.steps[i] }));
   const timelineRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll({
@@ -147,11 +136,11 @@ export default function ProcesContent() {
           className="text-center"
         >
           <h1 className="font-playfair text-3xl md:text-5xl text-cream">
-            Het Proces
+            {t.heading}
           </h1>
           <div className="w-16 h-0.5 bg-copper mt-4 mx-auto" />
           <p className="mt-4 text-cream/70 text-lg max-w-2xl mx-auto">
-            Van rauw materiaal tot kunstwerk — elke stap met de hand
+            {t.intro}
           </p>
         </motion.div>
       </section>
@@ -169,7 +158,7 @@ export default function ProcesContent() {
           />
 
           {/* Steps */}
-          {PROCESS_STEPS.map((step, i) => (
+          {steps.map((step, i) => (
             <TimelineStep key={step.number} step={step} index={i} />
           ))}
         </div>
@@ -184,13 +173,13 @@ export default function ProcesContent() {
           transition={{ duration: 0.6, ease: APPLE_EASE }}
         >
           <h2 className="font-playfair text-3xl md:text-4xl text-cream">
-            Eigen idee?
+            {t.ctaHeading}
           </h2>
           <Link
-            href="/contact"
+            href={localePath(lang, "/contact")}
             className="inline-flex items-center gap-2 mt-6 text-sm tracking-widest uppercase text-copper hover:text-copper-light transition-all duration-150 active:scale-[0.97]"
           >
-            Neem contact op
+            {t.cta}
             <svg
               className="w-4 h-4"
               fill="none"

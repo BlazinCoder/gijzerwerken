@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "framer-motion";
 import type { BurstRequest } from "@/components/three/SparkParticles";
 import HeroEmbers from "@/components/three/HeroEmbers";
+import { getDict, type Lang } from "@/i18n";
 
 const SparkParticles = dynamic(
   () => import("@/components/three/SparkParticles"),
@@ -43,7 +44,8 @@ const scaleInVariants = {
   },
 };
 
-export default function Hero() {
+export default function Hero({ lang }: { lang: Lang }) {
+  const dict = getDict(lang);
   const prefersReduced = useReducedMotion();
   const [isHovered, setIsHovered] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -138,7 +140,7 @@ export default function Hero() {
             {/* Logo — bij hover iets groter en warmer. LCP-element van de homepage → hoge prioriteit */}
             <motion.img
               src="/images/logo-white.png"
-              alt="Gijzerwerken - Upcycled Metaalkunst Logo"
+              alt={dict.site.logoAlt}
               loading="eager"
               fetchPriority="high"
               className="h-24 sm:h-32 md:h-40 lg:h-56 w-auto mx-auto relative"
@@ -164,7 +166,7 @@ export default function Hero() {
           className="text-sm sm:text-base md:text-lg tracking-normal text-copper-light mt-3 opacity-80"
           variants={fadeUpVariants}
         >
-          Upcycled metaalkunst uit Schiedam
+          {dict.home.subtitle}
         </motion.p>
       </motion.div>
     </section>

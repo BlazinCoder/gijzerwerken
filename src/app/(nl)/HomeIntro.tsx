@@ -3,8 +3,10 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Hero from "@/components/sections/Hero";
+import { localePath, type Lang } from "@/i18n";
 
-export default function HomeIntro() {
+/** Intro op de homepage van een taal (/ en /en): na 2 s door naar het portfolio in dezelfde taal. */
+export default function HomeIntro({ lang }: { lang: Lang }) {
   const router = useRouter();
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const navigatedRef = useRef(false);
@@ -19,13 +21,13 @@ export default function HomeIntro() {
 
     timerRef.current = setTimeout(() => {
       navigatedRef.current = true;
-      router.replace("/portfolio");
+      router.replace(localePath(lang, "/portfolio"));
     }, delay);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [router]);
+  }, [router, lang]);
 
-  return <Hero />;
+  return <Hero lang={lang} />;
 }

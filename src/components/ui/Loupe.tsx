@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { getDict, type Lang } from "@/i18n";
 
 const LENS_SIZE = 220;
 const ZOOM_LEVELS = [2, 3] as const;
@@ -115,6 +116,8 @@ interface LoupeProps {
   className?: string;
   /** Geen knop en geen loupe, bv. wanneer de foto niet laadt */
   disabled?: boolean;
+  /** Taal van de labels */
+  lang: Lang;
   children: ReactNode;
 }
 
@@ -123,7 +126,8 @@ interface LoupeProps {
  * die gaf glitches). Alleen op apparaten met hover + fijne pointer; op touch rendert hij
  * alleen de container. Muisbewegingen gaan via ref + requestAnimationFrame, niet via state.
  */
-export default function Loupe({ src, imgRef, className = "", disabled = false, children }: LoupeProps) {
+export default function Loupe({ src, imgRef, className = "", disabled = false, lang, children }: LoupeProps) {
+  const label = getDict(lang).loupe.label;
   const finePointer = useFinePointer();
   const reducedMotion = useReducedMotion();
   const [active, setActive] = useState(false);
@@ -346,7 +350,7 @@ export default function Loupe({ src, imgRef, className = "", disabled = false, c
         <div
           ref={controlsRef}
           role="group"
-          aria-label="Vergrootglas"
+          aria-label={label}
           className="absolute right-3 top-3 z-20 flex flex-row-reverse items-center gap-2"
         >
           <button
@@ -354,7 +358,7 @@ export default function Loupe({ src, imgRef, className = "", disabled = false, c
             type="button"
             onClick={() => setActive((a) => !a)}
             aria-pressed={active}
-            aria-label="Vergrootglas"
+            aria-label={label}
             className={`flex h-9 w-9 items-center justify-center rounded-full bg-iron-900/60 backdrop-blur-sm transition-colors hover:text-copper focus:outline-none focus-visible:ring-2 focus-visible:ring-copper ${
               active ? "text-copper ring-1 ring-copper/60" : "text-cream"
             }`}

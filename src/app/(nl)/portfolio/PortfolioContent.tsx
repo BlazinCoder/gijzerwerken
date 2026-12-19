@@ -3,12 +3,12 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  portfolioItems,
+  getPortfolioItems,
   CATEGORIES,
-  CATEGORY_LABELS,
   type Category,
   type PortfolioItem,
 } from "@/data/portfolio";
+import { getDict, type Lang } from "@/i18n";
 import PortfolioCard from "@/components/ui/PortfolioCard";
 import Lightbox from "@/components/ui/Lightbox";
 import NewestWork from "@/components/sections/NewestWork";
@@ -19,14 +19,6 @@ import { imageAspect } from "@/components/ui/ResponsivePicture";
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
 type FilterCategory = Category | "all";
-
-const FILTER_OPTIONS: { value: FilterCategory; label: string }[] = [
-  { value: "all", label: "Alles" },
-  ...CATEGORIES.map((cat) => ({
-    value: cat as FilterCategory,
-    label: CATEGORY_LABELS[cat],
-  })),
-];
 
 type GridConfig = { classes: string; isLarge: boolean };
 
@@ -145,7 +137,7 @@ function getGridConfig(item: PortfolioItem, index: number): GridConfig {
   };
 }
 
-function QuoteCard() {
+function QuoteCard({ quote }: { quote: string }) {
   return (
     <motion.div
       className="col-span-1 row-span-1 min-h-[200px] md:min-h-0 flex h-full flex-col items-center justify-center rounded-lg border border-iron-700 bg-iron-800 p-8 text-center"
@@ -169,7 +161,7 @@ function QuoteCard() {
         />
       </svg>
       <p className="font-playfair text-lg italic leading-relaxed text-cream/90 md:text-xl">
-        &ldquo;Elk stuk oud ijzer heeft een verhaal — ik geef het een nieuw hoofdstuk&rdquo;
+        &ldquo;{quote}&rdquo;
       </p>
       <span className="mt-3 text-xs uppercase tracking-widest text-copper/70">
         — Gijs Gonlag
@@ -178,17 +170,24 @@ function QuoteCard() {
   );
 }
 
-export default function PortfolioContent() {
+export default function PortfolioContent({ lang }: { lang: Lang }) {
+  const t = getDict(lang).portfolio;
+  const filterOptions: { value: FilterCategory; label: string }[] = [
+    { value: "all", label: t.filterAll },
+    ...CATEGORIES.map((cat) => ({
+      value: cat as FilterCategory,
+      label: t.categories[cat],
+    })),
+  ];
   const [activeCategory, setActiveCategory] = useState<FilterCategory>("all");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const filteredItems = useMemo(
-    () =>
-      activeCategory === "all"
-        ? portfolioItems
-        : portfolioItems.filter((item) => item.category === activeCategory),
-    [activeCategory]
-  );
+  const filteredItems = useMemo(() => {
+    const items = getPortfolioItems(lang);
+    return activeCategory === "all"
+      ? items
+      : items.filter((item) => item.category === activeCategory);
+  }, [activeCategory, lang]);
   const quoteNeighbour = useMemo(() => quoteNeighbourOnMobile(filteredItems), [filteredItems]);
 
   // Close lightbox when filter changes
@@ -206,7 +205,7 @@ export default function PortfolioContent() {
           transition={{ duration: 0.6, ease: APPLE_EASE }}
           className="font-playfair text-4xl md:text-6xl text-cream"
         >
-          Portfolio
+          {t.heading}
         </motion.h1>
         <motion.p
           initial={{ opacity: 0, y: 20 }}
@@ -214,18 +213,18 @@ export default function PortfolioContent() {
           transition={{ duration: 0.6, delay: 0.1, ease: APPLE_EASE }}
           className="mt-4 text-sm tracking-widest uppercase text-cream/50 max-w-xl mx-auto [text-wrap:balance]"
         >
-          Oud metaal dat voor altijd blijft leven
+          {t.subtitle}
         </motion.p>
       </div>
 
       {/* Filmvak: de film start vanzelf zonder geluid */}
-      <WerkplaatsFilm />
+      <WerkplaatsFilm lang={lang} />
 
       {/* Bericht van Gijs (verdwijnt vanzelf, zie data/announcement.ts) */}
-      <Announcement />
+      <Announcement lang={lang} />
 
       {/* Nieuwste werk spotlight */}
-      <NewestWork />
+      <NewestWork lang={lang} />
 
       {/* Filter pills */}
       <motion.div
@@ -234,7 +233,7 @@ export default function PortfolioContent() {
         transition={{ duration: 0.5, delay: 0.3, ease: APPLE_EASE }}
         className="mt-10 -mx-6 flex justify-start md:justify-center gap-2 md:gap-3 overflow-x-auto scrollbar-hide px-6 pb-2"
       >
-        {FILTER_OPTIONS.map((option) => (
+        {filterOptions.map((option) => (
           <button
             key={option.value}
             type="button"
@@ -279,6 +278,7 @@ export default function PortfolioContent() {
               >
                 <PortfolioCard
                   item={item}
+                  lang={lang}
                   isLarge={cfg.isLarge}
                   sizes={tileSizes(cfg.classes, imageAspect(item.imageSrc), mobileRowH)}
                   linkToDetail
@@ -288,7 +288,7 @@ export default function PortfolioContent() {
               </motion.div>,
             ];
             if (index === QUOTE_AFTER_INDEX && filteredItems.length > QUOTE_AFTER_INDEX + 1) {
-              elements.push(<QuoteCard key="quote-card" />);
+              elements.push(<QuoteCard key="quote-card" quote={t.quote} />);
             }
             return elements;
           })}
@@ -301,6 +301,7 @@ export default function PortfolioContent() {
           <Lightbox
             items={filteredItems}
             currentIndex={lightboxIndex}
+            lang={lang}
             onClose={() => setLightboxIndex(null)}
             onNavigate={setLightboxIndex}
           />
