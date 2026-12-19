@@ -6,7 +6,7 @@
  *     → public/varianten/images/portfolio/pioenroos-480.webp, -800, -1200 (en -1600 waar het origineel breed genoeg is)
  *
  * - Breedtes 480/800/1200/1600, nooit breder dan het origineel; is het origineel smaller dan 1600,
- *   dan is de originele breedte de bovenste variant.
+ *   dan is de originele breedte de bovenste variant. Een bron van 2400 px of breder krijgt ook 2400.
  * - WebP q82, smartSubsample (rood/koper), EXIF-oriëntatie toegepast, ICC-profiel behouden.
  * - Originele JPG's blijven staan: fallback in <picture> én OG-images.
  * - Lokaal incrementeel: een variant die nieuwer is dan zijn bron wordt overgeslagen.
@@ -27,6 +27,7 @@ const OUT_DIR = path.join(PUBLIC, "varianten");
 const MANIFEST = path.join(ROOT, "src", "data", "image-variants.json");
 
 const WIDTHS = [480, 800, 1200, 1600];
+const XL_WIDTH = 2400; // extra variant, alleen voor bronnen van 2400 px of breder
 const QUALITY = 82;
 const SOURCE_RE = /\.jpe?g$/i;
 // Niet scannen: de varianten zelf, en lokale foto-back-ups die in .gitignore staan
@@ -52,6 +53,9 @@ const variantFile = (file, w) =>
   path.join(OUT_DIR, path.relative(PUBLIC, file).replace(SOURCE_RE, "") + `-${w}.webp`);
 
 function targetWidths(origWidth) {
+  // Schermvullende foto's (hero op /over) worden op 2400 px aangeleverd: die krijgen ook een
+  // variant van 2400, anders is 1600 de grootste en wordt de foto op brede schermen zacht.
+  if (origWidth >= XL_WIDTH) return [...WIDTHS, XL_WIDTH];
   if (origWidth > WIDTHS[WIDTHS.length - 1]) return [...WIDTHS];
   // Een stap vlak onder het origineel (1200 bij 1201 breed) voegt niets toe: dan alleen het origineel
   const ws = WIDTHS.filter((w) => w < origWidth * 0.9);
