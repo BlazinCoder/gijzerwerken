@@ -3,7 +3,7 @@ import { Playfair_Display, Inter } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import ForgeSparks from "@/components/three/ForgeSparks";
-import "./globals.css";
+import "../globals.css";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
