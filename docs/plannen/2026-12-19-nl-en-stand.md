@@ -19,7 +19,7 @@ Baseline (export vóór stap 1, mét de nieuwe Over-tekst): `~/gijzerwerken-base
 6. [x] Google: zit in knip 2 (hreflang e.d.) en knip 3 (sitemap, deelafbeelding).
 7. [x] Automatische taalkeuze: zit in knip 3.
 8. [x] Controle (NL-vergelijking, achtergebleven Nederlands, Playwright 320/360/390/768/820/1024/1440), reviewer, CLAUDE.md: gedaan in knip 3.
-9. [ ] Tag `checkpoint-voor-nl-en` op main, samenvoegen, push, live controle, samenvatting.
+9. [x] Tag `checkpoint-voor-nl-en` op `3eafbb3` (laatste commit van main vóór het samenvoegen), `nl-en` in één keer samengevoegd (fast-forward) naar main `b1e3a35`, main en tag gepusht (19-12-2026), live gecontroleerd (zie onderaan). **De klus is af.**
 
 ## Vaste ontwerpkeuzes (getoetst in een wegwerpproef, Next 14.2.35 + static export)
 - **Twee root layouts** `(nl)/layout.tsx` (`<html lang="nl">`) en `en/layout.tsx` (`<html lang="en-GB">`). Geen `app/layout.tsx`. `icon.svg`, `favicon.ico`, `global-error.tsx`, `globals.css` blijven op app-niveau.
@@ -45,5 +45,17 @@ Baseline (export vóór stap 1, mét de nieuwe Over-tekst): `~/gijzerwerken-base
 - Wisselen van taal is een volledige herlaadbeurt (twee root layouts): verwacht.
 - Geheimen-gate (`bash ~/.claude/plans/LAUNCH-secret-gate.sh origin/main`) als aparte stap, uitslag lezen, dán pas pushen.
 
-## Live nog te controleren na samenvoegen (opdracht + punt 1 en 4)
-/over, /en/over, een detailpagina in beide talen, onbekend adres onder / en /en/ (status 404, menu in de juiste taal), sitemap, /en, /en/ en /en/portfolio zonder fout of lus, / blijft Nederlands bij Nederlandse browsertaal.
+## Live gecontroleerd na samenvoegen (19-12-2026, gijzerwerken.com, alleen lezen)
+De deploy stond ongeveer anderhalve minuut na de push live. Gemeten met curl en met Chrome via Playwright (91 controles groen; het formulier is niet verstuurd, Formspree was geblokkeerd):
+- `/over` (nl) en `/en/over` (en-GB): status 200, de drie nieuwe alinea's in beide talen, canonical per taal, hreflang nl/en/x-default.
+- Detailpagina `/portfolio/het-lint` ("Het Lint") en `/en/portfolio/het-lint` ("The Ribbon"): 200, wisselen heen en terug komt op dezelfde pagina uit.
+- Onbekend adres: `/bestaat-niet`, `/portfolio/zzz`, `/en/bestaat-niet`, `/en/portfolio/zzz`, `/en/diep/er/pad` geven status 404 met het menu in de juiste taal, `noindex`, zonder canonical en hreflang; de taalknop gaat naar het portfolio in de andere taal. `/niet-gevonden` bestaat niet meer (404). `/en/404` zelf geeft 200 met `noindex` (verwacht).
+- `/sitemap.xml`: 56 adressen (28 per taal), geen `lastmod`, geen foutpagina's; `robots.txt` wijst ernaar.
+- `/en` → `/en/portfolio`, `/en/` → 308 naar `/en` → `/en/portfolio`, `/en/portfolio` direct: geen fout, geen lus.
+- Eerste bezoek op `/`: Nederlandse browser blijft Nederlands (`/portfolio`), Engelse en Duitse browser gaan naar `/en/portfolio`; `/over` wordt nooit doorgestuurd; de eigen keuze via de knop wint daarna in beide richtingen.
+- `/contact?onderwerp=Maatwerk&stuk=Paua#bericht` → knop EN → zelfde querystring en anker, onderwerp "Maatwerk aanvraag" met label "Custom work request", veld `taal` = en.
+- Film op `/en/portfolio` start vanzelf en gedempt, knop "Sound on"; beide filmbestanden geven 206 op een Range-verzoek; `/og-image-en.png` 200.
+
+## Open
+- Luke: nalopen op zijn iPhone (Safari is niet getest; er is geen WebKit voor Playwright).
+- Gijs: de twijfelzinnen bovenaan `docs/vertaling-nl-en.md`, en "2021 · Actief sinds" (2021 of 2024?).
