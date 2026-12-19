@@ -81,7 +81,10 @@ src/
 │   ├── sections/
 │   │   ├── Hero.tsx          # Homepage-hero (100svh): logo, vonken, ademende gloed; hover alleen met muis
 │   │   ├── FeaturedWork.tsx  # Uitgelicht werk sectie (homepage)
-│   │   └── MaakProces.tsx    # Scroll-gekoppeld maakproces-verhaal op detailpagina (optioneel per item)
+│   │   ├── MaakProces.tsx    # Scroll-gekoppeld maakproces-verhaal op detailpagina (optioneel per item)
+│   │   ├── NewestWork.tsx    # Spotlight "Nieuwste werk" op /portfolio (het item met isNew)
+│   │   ├── WerkplaatsFilm.tsx # Filmvak op /portfolio: stille loop, klik = hele film met geluid (zie "Film op /portfolio")
+│   │   └── Announcement.tsx  # Bericht van Gijs op /portfolio, verdwijnt vanzelf (data/announcement.ts)
 │   ├── ui/
 │   │   ├── PageTransition.tsx # Fade-in + copper glow overlay
 │   │   ├── PortfolioCard.tsx # Card met 3D tilt, hover overlay
@@ -98,10 +101,13 @@ src/
 │       └── ForgeSparks.tsx   # CSS-vonken op de achtergrond van alle pagina's (vaste seed)
 ├── data/
 │   ├── portfolio.ts          # PortfolioItem type + demo data + categorieën
+│   ├── announcement.ts       # Bericht van Gijs: kop, tekst en einddatum (`hideFrom`)
 │   └── image-variants.json   # GEGENEREERD (gitignored): manifest van de beeldvarianten
 └── public/
     ├── robots.txt
     ├── sitemap.xml
+    ├── videos/               # gijs-loop.mp4 + gijs-film.mp4 (filmvak), proces/<werk>/ (maakproces); elk bestand < 25 MiB
+    ├── images/video/         # posters van het filmvak (loop-poster in de pagina, film-poster alleen in JSON-LD)
     └── varianten/            # GEGENEREERD (gitignored): WebP-varianten, spiegelt de paden onder public/
 scripts/
 └── generate-image-variants.mjs # prebuild/predev: JPG → WebP-varianten + manifest
@@ -138,12 +144,29 @@ scripts/
 - **Vergrootglas** gebruikt de originele JPG (`img.src`), niet `currentSrc`: een kleine variant wordt wazig bij 2×/3×. Laadt pas als de zoommodus aan gaat.
 - **Nieuw werk toevoegen:** JPG in `public/images/…` zetten zoals altijd (langste zijde ≤ 1600 px) en in `portfolio.ts` verwijzen. Verder niets: de build maakt de varianten. Lokaal zie je ze na `npm run dev` of `npm run images`. Een nieuwe plek waar foto's getoond worden: `ResponsivePicture` eromheen met een passende `sizes`.
 
+## Film op /portfolio
+- **Volgorde op /portfolio:** titel, ondertitel, filmvak, bericht van Gijs, "Nieuwste werk" (spotlight), filters, grid.
+- **Bestanden:** `public/videos/gijs-loop.mp4` (stille loop, 1600×686, 14 s, 2,8 MB, geen geluidsspoor) en `public/videos/gijs-film.mp4` (hele film, 1920×1080, 1:41, met geluid, 20,8 MB). Posters in `public/images/video/`: `gijs-loop-poster.jpg` (poster van de loop) en `gijs-film-poster.jpg` (1280×720, alleen als `thumbnailUrl` in de JSON-LD, wordt door de pagina niet geladen). Gewoon in git, geen LFS.
+- **Grens van 25 MiB:** Cloudflare Pages weigert elk bestand boven 25 MiB (26.214.400 bytes). De film zit daar met 19,9 MiB onder. Nooit het origineel (242 MB) in de repo zetten; een nieuwe versie eerst kleiner encoderen, H.264 + AAC, met de index vooraan (`-movflags +faststart`).
+- **Component:** `src/components/sections/WerkplaatsFilm.tsx` (client), in `PortfolioContent.tsx` direct onder de paginakop, `max-w-7xl` net als spotlight en grid.
+  - **Rust:** het hele vak is één `<button>` met de loop (`muted loop playsInline preload="metadata"`, poster), een verloop onderin, de playknop en de tekst. Verhouding 4:3 onder md, 21:9 vanaf md.
+  - **Loop starten:** bewust géén `autoPlay` in de HTML. Een effect zet `muted = true` en roept `play()` aan, alleen als de loop mag: geen `prefers-reduced-motion`, geen `navigator.connection.saveData`, vak in beeld (IntersectionObserver) en film dicht. Blokkeert de browser het (iOS-energiebesparing), dan blijft de poster met playknop staan.
+  - **Klik:** `play()` staat direct in de klik-handler (anders geeft iOS geen geluid). De film-`<video>` (`controls playsInline preload="none"`) staat daarom altijd in de DOM en is in rust verborgen met `visibility`, nooit met `display: none`. Vóór de klik wordt er niets van de film geladen. Het kader gaat naar 16:9 via een CSS-transition op `aspect-ratio` (600 ms), met `max-height: calc(100svh - var(--navbar-h) - 24px - 2.75rem)` en `object-fit: contain` op zwart. De film krijgt meteen focus (in een effect na de state-wissel, want een verborgen element kan geen focus krijgen); na de overgang scrollt het kader onder de navbar in beeld, alleen als het niet al past.
+  - **Sluiten:** einde van de film, knop "Sluiten" of Escape → film op pauze en terug naar 0, volledig scherm uit, loop hervat, focus terug naar de knop zonder scrollen. Escape in volledig scherm verlaat alleen het volledige scherm; de film blijft open. Escape doet niets voor het filmvak als de Lightbox of het mobiele menu open is (`body.menu-open`). De focus gaat alleen terug naar de knop als hij in het filmvak stond; wie tijdens de film al naar de filters of de Lightbox is gegaan, houdt zijn plek.
+  - **"Sluiten" staat onder het kader** (rechts), niet over het beeld: iOS zet eigen knoppen in de hoeken van de video. De 2,75rem in `max-height` is die rij, zodat film en knop samen in beeld passen.
+  - **Niet gebruiken voor dit vak:** Framer Motion, `transform`, `will-change`, portal, `position: fixed` (iOS-stacking rond de navbar). Geen nieuwe dependencies.
+- **Witruimte:** het spotlight-blok heeft zelf 32/40 px bovenruimte. Filmvak en bericht hebben daarom elk 8/16 px ondermarge en het bericht 32/40 px bovenruimte: overal 40 px (mobiel) / 56 px (md+) zichtbaar, ook tussen filmvak en "Nieuwste werk" als het bericht weg is.
+- **Bericht van Gijs:** tekst en einddatum in `src/data/announcement.ts` (`heading`, `text`, `hideFrom`); weergave in `src/components/sections/Announcement.tsx`. Het blok staat altijd in de HTML (static export) en verdwijnt in de browser vanaf `hideFrom` (nu `2027-03-08T00:00:00+01:00`, de dag na Nock Nock Art Fair). De eerste render is altijd "tonen", dus geen hydration-fout. Ander bericht = alleen het databestand aanpassen.
+- **Testen:** de Chromium van Playwright speelt geen H.264; test video met `chromium.launch({ channel: "chrome" })`. De lokale server moet Range-verzoeken (206) aankunnen.
+- **Na een deploy:** `curl -s -o /dev/null -D - -H "Range: bytes=0-1" https://gijzerwerken.com/videos/gijs-film.mp4` moet 206 met `content-range` geven; bij 200 kan Safari de video weigeren. Dan niets zelf in Cloudflare wijzigen, eerst aan Luke voorleggen.
+
 ## SEO
 - Per-pagina unieke `title` + `description` + OpenGraph tags
 - Root layout: `metadataBase` voor absolute OG URL resolutie
 - LocalBusiness JSON-LD in de **root layout** (precies één keer op elke pagina); homepage heeft daarnaast een `WebSite`-schema (name + url)
 - `public/robots.txt` + `public/sitemap.xml` (handmatig, 28 URL's)
 - Detailpagina's sturen JSON-LD `CreativeWork` uit, **geen** `Product`/`offers`/`availability` — er wordt niets via de site verkocht
+- `/portfolio` stuurt naast `ImageGallery` een `VideoObject` uit (de film in het filmvak; `portfolio/page.tsx`)
 - Favicon: SVG in `src/app/icon.svg`
 
 ## Besluiten (Luke)
@@ -204,7 +227,10 @@ scripts/
 
 - **2026-11-30:** Polish-ronde (rollback-tag `pre-polish-dec`). **Copy:** "we" weg op /contact (ondertitel + formulier-placeholder → "Gijs …"). **Teller /over:** de server-HTML bevat "100%"; client-side gaat hij alleen naar 0 en telt op als hij bij het laden buiten beeld stond (vóór de paint, via layout-effect), anders blijft hij staan — geen 100 → 0 → 100-flits; reduced motion = eindwaarde. "2021" is geen teller (vaste tekst). **JSON-LD:** LocalBusiness van /contact naar de root layout, `WebSite` op de homepage. **Spotlight mobiel:** alinea 2+ `hidden md:block`; veilingregel en "Bekijk details" blijven. **Beeldvarianten:** zie de sectie hierboven; eerste scherm /portfolio (laden zonder scrollen, Chrome laadt lazy beelden ruim onder de vouw mee) 375: 6,3 MB → 1,7 MB, 1440: 7,3 MB → 1,55 MB. Posities en maten van alle img's vergeleken met de oude build (375/768/1440): maten gelijk; enige verschuivingen = de kortere spotlight op mobiel en ≤ 1 px subpixel onder losse maakprocesfoto's (afgeronde variant-hoogte). **Citaatblok-rij:** het citaatblok is op mobiel tot 355 px hoog en rekt zijn rij op; de tegel ernaast (nu Blauwe Waterlelies, liggend) had met object-cover 474 css-px nodig en kreeg te weinig. `quoteNeighbourOnMobile()` simuleert de mobiele dense-plaatsing en geeft alléén die buurman `mobileRowH = 355` in `tileSizes` (vaste px onder md). Verandert de tekst van het citaat, meet `QUOTE_MOBILE_H` opnieuw. Gemeten op alle sitemap-pagina's bij 375/390 @3×: 0 beelden met een te kleine variant. **LCP:** detailpagina's = hoofdfoto, /portfolio = spotlight (beide eager + fetchpriority high); homepage = het hero-logo, dat nu ook `fetchPriority="high"` heeft. `gijs-instagram.png` (8,3 MB, ongebruikt) verwijderd.
 
+- **2026-12-19:** Filmvak, bericht van Gijs en nieuwe ondertitel op /portfolio (rollback-tag `checkpoint-voor-filmvak`). Ondertitel: "Oud metaal dat voor altijd blijft leven" (de oude zin stond alleen in de paginakop). Werking en afspraken: zie "Film op /portfolio". Afwijkingen van de opdracht, met Luke afgesproken: geen `autoPlay`-attribuut (de loop heeft geen geluidsspoor en zou anders ook bij reduced motion/databesparing al vóór de hydratie starten), "Sluiten" onder het kader, en de rij van die knop gaat van de `max-height` af. Gemeten in Chrome (390/1366/1440): bij het laden wordt `gijs-film.mp4` niet opgehaald, na de klik loopt `currentTime` op en is de film niet gedempt. **Bestond al:** op 390 px is `scrollWidth` bij het laden 396 omdat de tekstkolom van de spotlight van rechts inschuift (Framer `x: 30`); `body` heeft `overflow-x: hidden`, dus je kunt niet opzij vegen, en na het inschuiven is het 390. Niet aangepast (spotlight viel buiten de opdracht).
+
 ## Openstaande taken
+- Na 8 maart 2027: het bericht over Nock Nock in `src/data/announcement.ts` vervangen of `Announcement` uit `PortfolioContent.tsx` halen (het blok is dan al onzichtbaar)
 - KWF-actiepagina: zodra die er is `auction.url` invullen bij `het-lint` in portfolio.ts
 - ~~Portfolio grid met filterbare categorieën~~ (Sprint 2)
 - ~~Over Gijs pagina~~ (Sprint 3)

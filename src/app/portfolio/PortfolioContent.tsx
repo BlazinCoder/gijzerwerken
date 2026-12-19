@@ -12,6 +12,8 @@ import {
 import PortfolioCard from "@/components/ui/PortfolioCard";
 import Lightbox from "@/components/ui/Lightbox";
 import NewestWork from "@/components/sections/NewestWork";
+import WerkplaatsFilm from "@/components/sections/WerkplaatsFilm";
+import Announcement from "@/components/sections/Announcement";
 import { imageAspect } from "@/components/ui/ResponsivePicture";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
@@ -212,10 +214,15 @@ export default function PortfolioContent() {
           transition={{ duration: 0.6, delay: 0.1, ease: APPLE_EASE }}
           className="mt-4 text-sm tracking-widest uppercase text-cream/50 max-w-xl mx-auto"
         >
-          Van ruwe grondstof tot verfijnd kunstwerk — elk stuk vertelt zijn eigen
-          verhaal
+          Oud metaal dat voor altijd blijft leven
         </motion.p>
       </div>
+
+      {/* Filmvak: stille loop, klik = hele film met geluid */}
+      <WerkplaatsFilm />
+
+      {/* Bericht van Gijs (verdwijnt vanzelf, zie data/announcement.ts) */}
+      <Announcement />
 
       {/* Nieuwste werk spotlight */}
       <NewestWork />

@@ -36,12 +36,29 @@ const galleryJsonLd = {
   },
 };
 
+// De film in het filmvak (components/sections/WerkplaatsFilm.tsx)
+const videoJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  name: "In de werkplaats van Gijs",
+  description:
+    "Metaalkunstenaar Gijs Gonlag uit Schiedam laat zien hoe hij van gerecycled koper en staal bloemen en sculpturen maakt.",
+  thumbnailUrl: "https://gijzerwerken.com/images/video/gijs-film-poster.jpg",
+  contentUrl: "https://gijzerwerken.com/videos/gijs-film.mp4",
+  uploadDate: "2026-12-19T12:00:00+01:00",
+  duration: "PT1M41S",
+};
+
 export default function PortfolioPage() {
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(galleryJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd) }}
       />
       <PortfolioContent />
     </>
