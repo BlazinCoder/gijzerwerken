@@ -51,13 +51,35 @@
 /* Hero op /over (OverContent): één beeldvullende foto direct onder de navbar, die onderaan
    overloopt in de pagina. Mobiel de staande uitsnede in 4:5, vanaf md de liggende foto. */
 .over-hero {
+  /* Rekenwaarden, ook gebruikt door de foto en de naam hieronder (ze erven):
+     --over-vh    schermhoogte (svh waar de browser het kent)
+     --over-h     hoogte van de hero met de liggende foto. Maximaal 900px, op zeer brede schermen
+                  41vw: anders zakt het GG-logo op de hoodie onder de naam.
+     --over-cut   hoeveel van de foto boven de hero wegvalt als de foto de breedte vult
+                  (fotohoogte 56,25vw). Standaard object-position 22%.
+     --over-name-h  grens van de naam tegen de schermhoogte: 13%, tot en met 800px hoogte 11%. */
+  --over-vh: 100vh;
+  --over-h: clamp(480px, calc(var(--over-vh) - var(--navbar-h)), max(900px, 41vw));
+  --over-cut: calc(12.375vw - 0.22 * var(--over-h));
+  --over-name-h: calc(var(--over-vh) * 0.13);
   position: relative;
   overflow: hidden;
   width: 100%;
   margin-top: var(--navbar-h);
   aspect-ratio: 4 / 5;
-  max-height: calc(100vh - var(--navbar-h));
-  max-height: calc(100svh - var(--navbar-h));
+  max-height: calc(var(--over-vh) - var(--navbar-h));
+}
+
+@supports (height: 100svh) {
+  .over-hero {
+    --over-vh: 100svh;
+  }
+}
+
+@media (max-height: 800px) {
+  .over-hero {
+    --over-name-h: calc(var(--over-vh) * 0.11);
+  }
 }
 
 /* Vanaf md, en ook op een smaller scherm in liggende stand (telefoon gekanteld): daar zou het
@@ -67,8 +89,17 @@
   .over-hero {
     aspect-ratio: auto;
     max-height: none;
-    height: clamp(480px, calc(100vh - var(--navbar-h)), 900px);
-    height: clamp(480px, calc(100svh - var(--navbar-h)), 900px);
+    height: var(--over-h);
+  }
+}
+
+/* Breed en laag venster (vanaf md, minstens 2:1): de foto schuift omhoog naar 36%, zodat het
+   GG-logo boven de naam blijft. Het haar blijft in beeld: bovenaan valt nooit meer dan 8,4vw weg
+   (het haar begint op 9vw van de fotohoogte). Vult de foto de breedte niet, dan valt er niets weg.
+   Niet onder 500px schermhoogte: een gekantelde telefoon houdt de standaard 22%. */
+@media (min-width: 768px) and (min-height: 500px) and (min-aspect-ratio: 2/1) {
+  .over-hero {
+    --over-cut: max(0px, min(calc(20.25vw - 0.36 * var(--over-h)), 8.4vw));
   }
 }
 
@@ -90,6 +121,21 @@
   }
   to {
     transform: scale(1);
+  }
+}
+
+/* Staande tablet: de foto wordt in de breedte bijgesneden. 18% zet het gezicht ongeveer in het
+   midden, met het haar helemaal in beeld. */
+@media (min-width: 768px) and (orientation: portrait) {
+  .over-hero-img {
+    object-position: 18% 22%;
+  }
+}
+
+/* Breed en laag venster: zie --over-cut bij .over-hero (36%, begrensd voor het haar). */
+@media (min-width: 768px) and (min-height: 500px) and (min-aspect-ratio: 2/1) {
+  .over-hero-img {
+    object-position: 50% calc(-1 * var(--over-cut));
   }
 }
 
@@ -117,30 +163,27 @@
     linear-gradient(to bottom, rgb(10 10 10 / 0.45) 0%, rgb(10 10 10 / 0) 14%);
 }
 
-/* Naam in de hero. Tot en met 800px schermhoogte 11svh in plaats van 13svh: op lage laptops
-   (1280×640) raakt de naam anders het GG-logo op de hoodie. */
+/* Naam in de hero: 7,4vw, begrensd door de schermhoogte (--over-name-h: 13%, tot en met 800px
+   hoogte 11%), tussen 50 en 112px. */
 .over-hero-title {
   line-height: 1;
-  font-size: clamp(50px, 7.4vw, 112px);
-  font-size: clamp(50px, min(7.4vw, 13svh), 112px);
+  font-size: clamp(50px, min(7.4vw, var(--over-name-h)), 112px);
 }
 
-@media (max-height: 800px) {
-  .over-hero-title {
-    font-size: clamp(50px, min(7.4vw, 11svh), 112px);
-  }
-}
-
-/* Vanaf md, op lage schermen: de naam blijft ook onder het GG-logo. De foto vult de breedte, dus
-   de onderkant van het logo ligt op 0,233 × breedte + 0,22 × herohoogte vanaf de bovenkant van de
-   hero (object-position 22%, logo tot 63,5% van de fotohoogte). Onder de naam staat nog 64px
-   (ondertitel + ruimte). Past de naam daar niet tussen, dan wordt hij kleiner, tot minimaal 60px:
-   bij 60px blijft hij tot ±1650px schermbreedte links van het logo. */
-@media (min-width: 768px) and (max-height: 800px) {
+/* Vanaf md blijft de naam ook onder het GG-logo op de hoodie. De onderkant van het logo ligt op
+   63,5% van de fotohoogte = 35,72vw, min wat er boven de hero wegvalt (--over-cut). Onder de naam
+   staat nog 64px (ondertitel + ruimte), plus 2px lucht. De tekst steekt 1/6 van de lettergrootte
+   boven zijn regel uit, vandaar × 0,857. Past de naam daar niet tussen, dan wordt hij kleiner, tot
+   minimaal 60px: bij 60px blijft hij tot ±1650px schermbreedte links van het logo. */
+@media (min-width: 768px) {
   .over-hero-title {
     font-size: clamp(
       50px,
-      min(7.4vw, 11svh, max(60px, calc(78svh - 23.3vw - 160px))),
+      min(
+        7.4vw,
+        var(--over-name-h),
+        max(60px, calc((var(--over-h) - 35.72vw + var(--over-cut) - 66px) * 0.857))
+      ),
       112px
     );
   }
