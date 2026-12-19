@@ -34,6 +34,20 @@
   }
 }
 
+/* Filmvak op /portfolio (WerkplaatsFilm): altijd 16:9. Vanaf md zo breed dat de hele film bij het
+   laden in beeld past: schermhoogte min de ruimte boven het vak (navbar + 168px: page-top 32,
+   titel 60, ondertitel 16 + 20, marge 40; gemeten 19-12-2026: het vak begint op 289px) min 24px
+   lucht eronder. Minimaal 640px breed. Verandert de paginakop, meet dan opnieuw. */
+.film-frame {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .film-frame {
+    width: min(100%, max(640px, calc((100svh - var(--navbar-h) - 192px) * 16 / 9)));
+  }
+}
+
 html {
   scroll-behavior: smooth;
 }

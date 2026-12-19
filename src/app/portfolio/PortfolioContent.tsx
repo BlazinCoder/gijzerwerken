@@ -212,13 +212,13 @@ export default function PortfolioContent() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1, ease: APPLE_EASE }}
-          className="mt-4 text-sm tracking-widest uppercase text-cream/50 max-w-xl mx-auto"
+          className="mt-4 text-sm tracking-widest uppercase text-cream/50 max-w-xl mx-auto [text-wrap:balance]"
         >
           Oud metaal dat voor altijd blijft leven
         </motion.p>
       </div>
 
-      {/* Filmvak: stille loop, klik = hele film met geluid */}
+      {/* Filmvak: de film start vanzelf zonder geluid */}
       <WerkplaatsFilm />
 
       {/* Bericht van Gijs (verdwijnt vanzelf, zie data/announcement.ts) */}

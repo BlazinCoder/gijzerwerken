@@ -1,297 +1,463 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import ResponsivePicture from "@/components/ui/ResponsivePicture";
 
-const LOOP_SRC = "/videos/gijs-loop.mp4";
-const LOOP_POSTER = "/images/video/gijs-loop-poster.jpg";
-const FILM_SRC = "/videos/gijs-film.mp4";
+const FILM_SRC = "/videos/gijs-film.mp4"; // 1920×1080, desktop
+const FILM_SRC_SMALL = "/videos/gijs-film-720.mp4"; // 1280×720, telefoons
+const START_POSTER = "/images/video/gijs-film-start.jpg"; // eerste beeld van de film
+const END_POSTER = "/images/video/gijs-film-poster.jpg"; // eindscherm (ook thumbnail in de JSON-LD)
 
 const TITLE = "In de werkplaats van Gijs";
 
-// Hoogte van de rij met "Sluiten" onder het kader (h-11). Gaat van de maximale hoogte af,
-// zodat film én knop samen in beeld passen.
-const CLOSE_ROW = "2.75rem";
-// Ruimte tussen navbar en kader na het in beeld scrollen (de helft van de 24px uit max-height).
-const SCROLL_GAP = 12;
+// Het vak telt als "in beeld" zolang minstens een kwart zichtbaar is.
+const IN_VIEW_RATIO = 0.25;
+// Venster rond een tab-/app-wissel of het verlaten van groot beeld (iOS) waarbinnen een pauze
+// van de browser komt en niet van de bezoeker.
+const BROWSER_PAUSE_MS = 500;
+
+/**
+ * pending: de film mag vanzelf starten, maar speelt nog niet (geen knoppen).
+ * film:    de film is gestart; kleine knoppen in de hoeken.
+ * start:   vanzelf starten mag niet (reduced motion, databesparing, geweigerd): poster + grote knop.
+ * end:     de film is afgelopen: eindposter + "Speel opnieuw af".
+ */
+type Screen = "pending" | "film" | "start" | "end";
 
 type WebKitVideo = HTMLVideoElement & {
   webkitDisplayingFullscreen?: boolean;
+  webkitEnterFullscreen?: () => void;
   webkitExitFullscreen?: () => void;
 };
 
-function isFullscreen(film: WebKitVideo | null): boolean {
-  return Boolean(document.fullscreenElement) || Boolean(film?.webkitDisplayingFullscreen);
+function isFullscreen(video: WebKitVideo | null): boolean {
+  if (!video) return false;
+  return document.fullscreenElement === video || Boolean(video.webkitDisplayingFullscreen);
 }
 
+const SMALL_BUTTON =
+  "absolute z-10 flex h-11 w-11 items-center justify-center rounded-full bg-iron-900/60 text-cream transition-colors hover:bg-iron-900/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-copper-light";
+
 /**
- * Filmvak op /portfolio. In rust: een stille loop als één grote knop. Klik: het kader groeit op
- * dezelfde plek naar 16:9 en de hele film start met geluid. Einde, "Sluiten" of Escape: terug.
+ * Film op /portfolio. Begint vanzelf zonder geluid zodra de pagina laadt; de bezoeker kan pauzeren,
+ * het geluid aanzetten en het beeld groot maken. De film herhaalt niet.
  *
- * Bewust zonder Framer Motion, transform, will-change, portal of position: fixed (iOS-stacking
- * rond de navbar). De hoogte loopt via een CSS-transition op aspect-ratio.
+ * Bewust zonder Framer Motion, transform of position: fixed (iOS-stacking rond de navbar).
+ * De Engelse ondertitels staan vast in het beeld, middenonder: daar staat nooit een knop overheen.
  */
 export default function WerkplaatsFilm() {
-  const [open, setOpen] = useState(false);
+  const [screen, setScreenState] = useState<Screen>("pending");
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [fullscreen, setFullscreen] = useState(false);
 
-  const sectionRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const loopRef = useRef<HTMLVideoElement>(null);
-  const filmRef = useRef<WebKitVideo>(null);
+  const videoRef = useRef<WebKitVideo>(null);
+  const playButtonRef = useRef<HTMLButtonElement>(null);
+  const bigButtonRef = useRef<HTMLButtonElement>(null);
 
-  const openRef = useRef(false);
-  const wasOpenRef = useRef(false);
+  const screenRef = useRef<Screen>("pending");
   const inViewRef = useRef(false);
-  const loopAllowedRef = useRef(false);
-  const restoreFocusRef = useRef(false);
-  const wasFullscreenRef = useRef(false);
-  const fullscreenEndedAtRef = useRef(0);
+  const startedRef = useRef(false); // de film heeft ooit gespeeld
+  const userPausedRef = useRef(false); // de bezoeker heeft zelf gepauzeerd
+  const expectedPauseRef = useRef(false); // de eerstvolgende pauze komt van de observer
+  const explicitPauseRef = useRef(false); // de eerstvolgende pauze komt van onze eigen knop of een klik op het beeld
+  const browserPausedRef = useRef(false); // de browser pauzeerde bij een tab- of app-wissel
+  const focusInsideRef = useRef(false); // de focus stond in het vak toen het scherm wisselde
+  // Tijdstip van de laatste pauze uit de standaardbediening (groot beeld). Alleen zo'n pauze kan
+  // achteraf nog een pauze van de browser blijken; een pauze via onze eigen knoppen nooit.
+  const userPauseAtRef = useRef(0);
+  const shownAtRef = useRef(0); // tijdstip waarop het tabblad weer zichtbaar werd
+  const fullscreenEndedAtRef = useRef(0); // tijdstip waarop iOS groot beeld verliet
 
-  // Loop speelt alleen als hij mag (geen reduced motion, geen databesparing), in beeld is
-  // en de film dicht is. Blokkeert de browser het afspelen (iOS-energiebesparing), dan blijft
-  // de poster met playknop staan.
-  const syncLoop = useCallback(() => {
-    const loop = loopRef.current;
-    if (!loop) return;
-    if (loopAllowedRef.current && inViewRef.current && !openRef.current) {
-      loop.muted = true; // React zet `muted` niet betrouwbaar in de HTML van de static export
-      loop.play().catch(() => {});
-    } else {
-      loop.pause();
-    }
+  const setScreen = useCallback((next: Screen) => {
+    // Onthoud of de focus in het vak stond: de knop die focus had kan zo verdwijnen.
+    focusInsideRef.current = Boolean(frameRef.current?.contains(document.activeElement));
+    screenRef.current = next;
+    setScreenState(next);
   }, []);
+
+  // Wisselt het scherm terwijl de focus in het vak stond, zet hem dan op de knop die er nu staat
+  // (anders valt hij terug op de pagina en is een toetsenbordgebruiker zijn plek kwijt).
+  useEffect(() => {
+    if (!focusInsideRef.current) return;
+    focusInsideRef.current = false;
+    const target = screen === "film" ? playButtonRef.current : bigButtonRef.current;
+    target?.focus({ preventScroll: true });
+  }, [screen]);
+
+  /**
+   * Vanzelf starten of hervatten. Alleen een echte weigering (NotAllowedError) vóór de eerste
+   * start toont de grote startknop; een AbortError (pauze terwijl de film nog laadt) is geen
+   * weigering.
+   */
+  const autoPlay = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const attempt = video.play();
+    attempt?.catch((err: unknown) => {
+      const refused = err instanceof DOMException && err.name === "NotAllowedError";
+      if (refused && !startedRef.current && screenRef.current === "pending") setScreen("start");
+    });
+  }, [setScreen]);
+
+  /**
+   * Houdt afspelen en zichtbaarheid bij elkaar. Zolang de grote startknop of het eindscherm staat,
+   * gebeurt hier niets: de film start dan nooit vanzelf.
+   */
+  const sync = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (screenRef.current !== "pending" && screenRef.current !== "film") return;
+    if (isFullscreen(video)) return;
+
+    if (video.paused) {
+      const visible = document.visibilityState === "visible";
+      if (!userPausedRef.current && !video.ended && visible && inViewRef.current) autoPlay();
+    } else if (!inViewRef.current && video.muted) {
+      // Uit beeld met het geluid uit: pauzeren. Met geluid aan speelt de film door.
+      expectedPauseRef.current = true;
+      video.pause();
+    }
+  }, [autoPlay]);
 
   useEffect(() => {
     const frame = frameRef.current;
-    if (!frame) return;
+    const video = videoRef.current;
+    if (!frame || !video) return;
+
+    video.muted = true; // React zet `muted` niet betrouwbaar in de HTML van de static export
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const saveData =
       (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
       true;
-    loopAllowedRef.current = !reducedMotion && !saveData;
-    if (!loopAllowedRef.current) return;
+    if (reducedMotion || saveData) setScreen("start");
 
-    const observer = new IntersectionObserver(([entry]) => {
-      inViewRef.current = entry.isIntersecting;
-      syncLoop();
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inViewRef.current = entry.isIntersecting && entry.intersectionRatio >= IN_VIEW_RATIO;
+        sync();
+      },
+      { threshold: [0, IN_VIEW_RATIO] }
+    );
     observer.observe(frame);
-    return () => observer.disconnect();
-  }, [syncLoop]);
 
-  const openFilm = () => {
-    const film = filmRef.current;
-    if (!film) return;
-    openRef.current = true;
-    loopRef.current?.pause();
-    film.muted = false;
-    // Direct in de klik-handler, niet in een effect of timeout: anders blokkeert iOS het geluid.
-    film.play().catch(() => {});
-    setOpen(true);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        shownAtRef.current = Date.now();
+        sync();
+        // In groot beeld doet sync niets; pauzeerde de browser daar bij de wissel, speel dan verder.
+        if (
+          isFullscreen(video) &&
+          video.paused &&
+          browserPausedRef.current &&
+          !userPausedRef.current
+        ) {
+          video.play()?.catch(() => {});
+        }
+      } else if (Date.now() - userPauseAtRef.current < BROWSER_PAUSE_MS) {
+        // De browser pauzeerde vlak vóór het verbergen: dat was geen eigen pauze.
+        userPausedRef.current = false;
+      }
+    };
+
+    const onFullscreenChange = () => setFullscreen(isFullscreen(video));
+    const onWebkitEndFullscreen = () => {
+      const now = Date.now();
+      fullscreenEndedAtRef.current = now;
+      setFullscreen(false);
+      // iOS pauzeert bij het verlaten van groot beeld. Kwam die pauze net binnen, dan was het
+      // geen eigen pauze: doorspelen.
+      if (video.paused && now - userPauseAtRef.current < BROWSER_PAUSE_MS) {
+        userPausedRef.current = false;
+        video.play()?.catch(() => {});
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    video.addEventListener("webkitbeginfullscreen", onFullscreenChange);
+    video.addEventListener("webkitendfullscreen", onWebkitEndFullscreen);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      video.removeEventListener("webkitbeginfullscreen", onFullscreenChange);
+      video.removeEventListener("webkitendfullscreen", onWebkitEndFullscreen);
+    };
+  }, [setScreen, sync]);
+
+  // ── Video-events: de knoppen volgen altijd de echte toestand van de video ──────────────────
+
+  const onPlay = () => {
+    startedRef.current = true;
+    userPausedRef.current = false;
+    browserPausedRef.current = false;
+    setPlaying(true);
+    if (screenRef.current !== "film") setScreen("film");
   };
 
-  const closeFilm = useCallback(() => {
-    const film = filmRef.current;
-    if (film) {
-      film.pause();
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      if (film.webkitDisplayingFullscreen) film.webkitExitFullscreen?.();
-      try {
-        film.currentTime = 0;
-      } catch {
-        /* nog geen metadata geladen: er valt niets terug te zetten */
-      }
-    }
-    // Focus alleen terugzetten als hij in het filmvak (of nergens) stond: wie tijdens de film
-    // al naar de filters of de lightbox is gegaan, houdt zijn plek.
-    const active = document.activeElement;
-    restoreFocusRef.current =
-      !active || active === document.body || Boolean(sectionRef.current?.contains(active));
-    openRef.current = false;
-    setOpen(false);
-  }, []);
-
-  // Na het openen: focus naar de film (kan pas nu hij zichtbaar is) en na de overgang het kader
-  // onder de navbar in beeld scrollen. Na het sluiten: loop hervatten, focus terug naar de knop.
-  useEffect(() => {
-    if (!open) {
-      if (!wasOpenRef.current) return;
-      wasOpenRef.current = false;
-      syncLoop();
-      if (restoreFocusRef.current) buttonRef.current?.focus({ preventScroll: true });
+  const onPause = () => {
+    const video = videoRef.current;
+    setPlaying(false);
+    if (!video) return;
+    if (expectedPauseRef.current) {
+      expectedPauseRef.current = false; // de observer
       return;
     }
-    wasOpenRef.current = true;
+    if (explicitPauseRef.current) {
+      // Onze eigen knop of een klik op het beeld: altijd een eigen pauze, ook vlak vóór een
+      // tabwissel of vlak na het verlaten van groot beeld.
+      explicitPauseRef.current = false;
+      userPausedRef.current = true;
+      userPauseAtRef.current = 0;
+      return;
+    }
+    if (video.ended) return; // einde van de film
 
-    const frame = frameRef.current;
-    filmRef.current?.focus({ preventScroll: true });
-    if (!frame) return;
+    const now = Date.now();
+    const tabSwitch =
+      document.visibilityState !== "visible" || now - shownAtRef.current < BROWSER_PAUSE_MS;
+    if (tabSwitch) {
+      // De browser pauzeerde bij een tab- of app-wissel. Is het tabblad al terug, dan verder spelen.
+      browserPausedRef.current = true;
+      sync();
+      return;
+    }
+    if (now - fullscreenEndedAtRef.current < BROWSER_PAUSE_MS) {
+      video.play()?.catch(() => {}); // iOS, bij het verlaten van groot beeld
+      return;
+    }
+    // Al het andere is ook een eigen pauze: de standaardbediening in groot beeld, mediatoetsen.
+    // Daarna niet meer vanzelf hervatten.
+    userPausedRef.current = true;
+    userPauseAtRef.current = now;
+  };
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let settled = false;
-    const settle = () => {
-      if (settled) return;
-      settled = true;
-      const navH =
-        parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue("--navbar-h")
-        ) || 0;
-      const rect = frame.getBoundingClientRect();
-      const closeRow = frame.nextElementSibling?.getBoundingClientRect().height ?? 0;
-      const fits =
-        rect.top >= navH + SCROLL_GAP &&
-        rect.bottom + closeRow <= window.innerHeight;
-      if (fits) return;
-      window.scrollTo({
-        top: Math.max(0, rect.top + window.scrollY - navH - SCROLL_GAP),
-        behavior: reducedMotion ? "auto" : "smooth",
-      });
-    };
-    const onTransitionEnd = (e: TransitionEvent) => {
-      if (e.target === frame && e.propertyName === "aspect-ratio") settle();
-    };
-    frame.addEventListener("transitionend", onTransitionEnd);
-    // Vangnet: geen transitionend als de verhouding al 16:9 was of de transition uit staat.
-    const timer = window.setTimeout(settle, reducedMotion ? 50 : 700);
-    return () => {
-      frame.removeEventListener("transitionend", onTransitionEnd);
-      window.clearTimeout(timer);
-    };
-  }, [open, syncLoop]);
+  const onVolumeChange = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    setMuted(video.muted || video.volume === 0);
+    sync(); // geluid uit terwijl het vak (bijna) uit beeld is: dan alsnog pauzeren
+  };
 
-  // Escape sluit het filmvak, behalve in volledig scherm: dan verlaat de browser alleen het
-  // volledige scherm en blijft de film open.
-  useEffect(() => {
-    if (!open) return;
-    const film = filmRef.current;
-    // Vers beginnen: sloot de film in volledig scherm, dan is het change-event daarvan gemist.
-    wasFullscreenRef.current = isFullscreen(film);
+  const onEnded = () => {
+    const video = videoRef.current;
+    if (video) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
+    }
+    userPausedRef.current = false;
+    setPlaying(false);
+    setScreen("end");
+  };
 
-    const onFullscreenChange = () => {
-      const now = isFullscreen(film);
-      if (wasFullscreenRef.current && !now) fullscreenEndedAtRef.current = Date.now();
-      wasFullscreenRef.current = now;
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      // Lightbox of mobiel menu open (body.menu-open): die Escape is niet voor het filmvak.
-      if (document.body.classList.contains("menu-open")) return;
-      if (isFullscreen(film)) return;
-      // Stuurt een browser de Escape waarmee je volledig scherm verlaat alsnog door, dan komt die
-      // vlak ná het verlaten binnen. Het change-event kan dan nog onderweg zijn (het vuurt pas bij
-      // het volgende frame): `wasFullscreenRef` staat in dat geval nog op true.
-      if (wasFullscreenRef.current) return;
-      if (Date.now() - fullscreenEndedAtRef.current < 400) return;
-      closeFilm();
-    };
+  // ── Acties van de bezoeker: play() staat steeds direct in de klik-handler ──────────────────
 
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    film?.addEventListener("webkitbeginfullscreen", onFullscreenChange);
-    film?.addEventListener("webkitendfullscreen", onFullscreenChange);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("fullscreenchange", onFullscreenChange);
-      film?.removeEventListener("webkitbeginfullscreen", onFullscreenChange);
-      film?.removeEventListener("webkitendfullscreen", onFullscreenChange);
-      window.removeEventListener("keydown", onKeyDown);
+  const togglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      userPausedRef.current = false;
+      video.play()?.catch(() => {});
+    } else {
+      userPausedRef.current = true;
+      userPauseAtRef.current = 0;
+      explicitPauseRef.current = true;
+      video.pause();
+    }
+  };
+
+  // Klik op het beeld. In groot beeld doet de standaardbediening dit al: niet dubbel tellen.
+  const onVideoClick = () => {
+    if (isFullscreen(videoRef.current)) return;
+    if (screenRef.current === "start" || screenRef.current === "end") return;
+    togglePlay();
+  };
+
+  /** Geluid aan en (door)spelen: "Geluid aan", "Speel de film af" en "Speel opnieuw af". */
+  const playWithSound = (fromStart: boolean) => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (fromStart) {
+      try {
+        video.currentTime = 0;
+      } catch {
+        /* nog geen metadata: de film begint toch al vooraan */
+      }
+    }
+    video.muted = false;
+    if (video.volume === 0) video.volume = 1;
+    userPausedRef.current = false;
+    if (video.paused) video.play()?.catch(() => {});
+  };
+
+  const soundOff = () => {
+    if (videoRef.current) videoRef.current.muted = true;
+  };
+
+  const enterFullscreen = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const webkit = () => {
+      try {
+        video.webkitEnterFullscreen?.(); // iPhone: alleen de video zelf kan groot
+      } catch {
+        /* nog geen metadata geladen */
+      }
     };
-  }, [open, closeFilm]);
+    if (typeof video.requestFullscreen === "function") {
+      video.requestFullscreen().catch(webkit);
+    } else {
+      webkit();
+    }
+  };
+
+  const showControls = screen === "film";
 
   return (
     <section
-      ref={sectionRef}
       aria-label={`Film: ${TITLE}`}
       className="mx-auto mt-8 mb-2 max-w-7xl md:mt-10 md:mb-4"
     >
       <div
         ref={frameRef}
-        className={`relative w-full overflow-hidden rounded-lg border border-copper/[0.28] bg-black transition-[aspect-ratio] duration-[600ms] ease-out motion-reduce:transition-none ${
-          open ? "aspect-video" : "aspect-[4/3] md:aspect-[21/9]"
-        }`}
-        style={
-          open
-            ? { maxHeight: `calc(100svh - var(--navbar-h) - 24px - ${CLOSE_ROW})` }
-            : undefined
-        }
+        className="film-frame relative mx-auto aspect-video overflow-hidden rounded-lg border border-copper/[0.28] bg-black"
       >
-        {/* Rust: het hele vak is één knop. Verborgen met visibility zodra de film open is,
-            dus dan ook niet met Tab bereikbaar. */}
-        <button
-          ref={buttonRef}
-          type="button"
-          onClick={openFilm}
-          className={`group absolute inset-0 block h-full w-full rounded-[inherit] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-copper-light ${
-            open ? "invisible" : "visible"
-          }`}
-        >
-          <video
-            ref={loopRef}
-            src={LOOP_SRC}
-            poster={LOOP_POSTER}
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            disablePictureInPicture
-            disableRemotePlayback
-            aria-hidden="true"
-            tabIndex={-1}
-            className="pointer-events-none absolute inset-0 h-full w-full rounded-[inherit] object-cover"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 rounded-b-[inherit] bg-gradient-to-t from-iron-900/80 to-transparent"
-          />
-          <span className="absolute inset-x-0 bottom-0 flex items-center gap-4 p-5 md:gap-5 md:p-8">
-            <span
-              aria-hidden="true"
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-copper-light bg-iron-900/30 text-copper-light transition-colors duration-300 group-hover:bg-copper-light group-hover:text-iron-900 group-focus-visible:bg-copper-light group-focus-visible:text-iron-900 md:h-[72px] md:w-[72px]"
-            >
-              <svg viewBox="0 0 24 24" className="ml-[3px] h-5 w-5 md:h-7 md:w-7" fill="currentColor">
-                <path d="M7 4.5v15l12.5-7.5L7 4.5z" />
-              </svg>
-            </span>
-            <span className="min-w-0">
-              <span className="block font-playfair text-xl leading-snug text-cream [text-wrap:balance] md:text-3xl">
-                {TITLE}
-              </span>
-              <span className="mt-1 block font-inter text-sm text-cream/80 md:text-base">
-                Bekijk de film, 1:41 met geluid
-              </span>
-            </span>
-          </span>
-        </button>
-
-        {/* De film staat al in de DOM (anders kan play() niet direct in de klik), maar laadt
-            niets vóór de klik. In rust verborgen met visibility, niet met display: none. */}
+        {/* Standaardbediening alleen in groot beeld; daarbuiten onze eigen knoppen. */}
         <video
-          ref={filmRef}
-          src={FILM_SRC}
-          controls
+          ref={videoRef}
+          poster={START_POSTER}
+          muted
           playsInline
-          preload="none"
-          onEnded={closeFilm}
+          preload="metadata"
+          controls={fullscreen}
           aria-label={`Film: ${TITLE}`}
-          aria-hidden={open ? undefined : true}
-          tabIndex={open ? 0 : -1}
-          className={`absolute inset-0 h-full w-full rounded-[inherit] bg-black object-contain outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-copper-light ${
-            open ? "visible" : "invisible"
-          }`}
-        />
-      </div>
-
-      {/* Onder het kader, niet over het beeld: iOS zet eigen knoppen in de hoeken van de video. */}
-      <div className={open ? "flex justify-end" : "hidden"}>
-        <button
-          type="button"
-          onClick={closeFilm}
-          className="inline-flex h-11 items-center gap-2 pl-4 font-inter text-sm uppercase tracking-widest text-copper transition-colors hover:text-copper-light focus:outline-none focus-visible:text-copper-light focus-visible:underline focus-visible:underline-offset-4"
+          onClick={onVideoClick}
+          onPlay={onPlay}
+          onPause={onPause}
+          onVolumeChange={onVolumeChange}
+          onEnded={onEnded}
+          className="absolute inset-0 h-full w-full cursor-pointer rounded-[inherit] bg-black object-contain"
         >
-          Sluiten
-          <span aria-hidden="true">&times;</span>
-        </button>
+          <source src={FILM_SRC_SMALL} type="video/mp4" media="(max-width: 767px)" />
+          <source src={FILM_SRC} type="video/mp4" />
+        </video>
+
+        {showControls && (
+          <>
+            {/* Rechtsboven: geluid */}
+            {/* Eén knop die blijft staan (de focus gaat dus niet verloren): opvallend met tekst
+                zolang het geluid uit staat, daarna een rond icoon. */}
+            <button
+              type="button"
+              onClick={muted ? () => playWithSound(false) : soundOff}
+              aria-label={muted ? undefined : "Geluid uit"}
+              className={
+                muted
+                  ? "absolute right-2 top-2 z-10 inline-flex h-11 items-center gap-2 rounded-full bg-copper-light pl-3.5 pr-4 font-inter text-sm font-semibold text-iron-900 shadow-md transition-colors hover:bg-ember-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-cream md:right-4 md:top-4"
+                  : `${SMALL_BUTTON} right-2 top-2 md:right-4 md:top-4`
+              }
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" />
+                <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+              </svg>
+              {muted && "Geluid aan"}
+            </button>
+
+            {/* Linksonder: pauzeren / afspelen */}
+            <button
+              ref={playButtonRef}
+              type="button"
+              onClick={togglePlay}
+              aria-label={playing ? "Pauzeren" : "Afspelen"}
+              className={`${SMALL_BUTTON} bottom-2 left-2 md:bottom-4 md:left-4`}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+                {playing ? (
+                  <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+                ) : (
+                  <path d="M8 4.5v15l12-7.5L8 4.5z" />
+                )}
+              </svg>
+            </button>
+
+            {/* Rechtsonder: groot beeld */}
+            <button
+              type="button"
+              onClick={enterFullscreen}
+              aria-label="Groot beeld"
+              className={`${SMALL_BUTTON} bottom-2 right-2 md:bottom-4 md:right-4`}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+              </svg>
+            </button>
+          </>
+        )}
+
+        {/* Vanzelf starten mag niet: poster met één grote knop. Een tik start de film met geluid. */}
+        {screen === "start" && (
+          <BigPlayButton
+            buttonRef={bigButtonRef}
+            label="Speel de film af"
+            onClick={() => playWithSound(false)}
+          />
+        )}
+
+        {/* Einde: donkere eindposter met "Speel opnieuw af" (vanaf het begin, met geluid). */}
+        {screen === "end" && (
+          <>
+            <ResponsivePicture src={END_POSTER} sizes="(min-width: 768px) min(1280px, 100vw), 100vw">
+              <img
+                src={END_POSTER}
+                alt=""
+                className="absolute inset-0 h-full w-full rounded-[inherit] object-cover"
+              />
+            </ResponsivePicture>
+            <span aria-hidden="true" className="absolute inset-0 rounded-[inherit] bg-iron-900/60" />
+            <BigPlayButton
+              buttonRef={bigButtonRef}
+              label="Speel opnieuw af"
+              onClick={() => playWithSound(true)}
+            />
+          </>
+        )}
       </div>
     </section>
+  );
+}
+
+/** Eén knop over het hele vak, met de ronde playknop en een label in het midden. */
+function BigPlayButton({
+  buttonRef,
+  label,
+  onClick,
+}: {
+  buttonRef: RefObject<HTMLButtonElement>;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      onClick={onClick}
+      className="group absolute inset-0 z-10 flex h-full w-full flex-col items-center justify-center gap-3 rounded-[inherit] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-copper-light"
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-copper-light bg-iron-900/50 text-copper-light transition-colors duration-300 group-hover:bg-copper-light group-hover:text-iron-900 group-focus-visible:bg-copper-light group-focus-visible:text-iron-900 md:h-[72px] md:w-[72px]"
+      >
+        <svg viewBox="0 0 24 24" className="ml-[3px] h-5 w-5 md:h-7 md:w-7" fill="currentColor">
+          <path d="M7 4.5v15l12.5-7.5L7 4.5z" />
+        </svg>
+      </span>
+      <span className="rounded-full bg-iron-900/60 px-4 py-1.5 font-playfair text-lg text-cream md:text-2xl">
+        {label}
+      </span>
+    </button>
   );
 }
