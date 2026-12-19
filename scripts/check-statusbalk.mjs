@@ -35,8 +35,10 @@ for (const path of PAGES) {
   await page.addStyleTag({ content: "*, *::before, *::after { pointer-events: auto !important }" });
 
   for (const y of SCROLLS) {
-    await page.evaluate((top) => window.scrollTo(0, top), y);
-    await page.waitForFunction((top) => Math.abs(window.scrollY - top) < 1, y, { timeout: 5000 }).catch(() => {});
+    // Opnieuw scrollen tot de stand klopt: zolang foto's nog laden kan de pagina korter zijn dan 500 px scroll.
+    await page
+      .waitForFunction((top) => (window.scrollTo(0, top), Math.abs(window.scrollY - top) < 1), y, { timeout: 15000, polling: 200 })
+      .catch(() => {});
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
     const result = await page.evaluate(() => {
