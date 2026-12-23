@@ -136,7 +136,11 @@ export default function TuinContent({ lang }: { lang: Lang }) {
         });
       };
       // Tab naar een bordje dat nog niet in beeld is: loop er meteen heen
+      let focused: EventTarget | null = null;
       const onFocus = (e: FocusEvent) => {
+        // Terug van een ander tabblad meldt de browser dezelfde focus opnieuw: dan blijven staan
+        if (e.target === focused) return;
+        focused = e.target;
         const target = e.target as HTMLElement;
         const sign = target.closest<HTMLElement>("[data-bord]");
         if (!sign || !target.matches(":focus-visible")) return;
@@ -144,6 +148,10 @@ export default function TuinContent({ lang }: { lang: Lang }) {
         if (Math.abs(progress - k) < 0.12) return;
         const top = window.scrollY + root.getBoundingClientRect().top + (k + 1 + VAST) * step;
         requestAnimationFrame(() => window.scrollTo({ top, behavior: "instant" }));
+      };
+      const onBlur = (e: FocusEvent) => {
+        // Bij wisselen van tabblad houdt de pagina haar activeElement; alleen echt weg telt
+        if (document.activeElement !== e.target) focused = null;
       };
       let width = 0;
       const onResize = () => {
@@ -201,6 +209,7 @@ export default function TuinContent({ lang }: { lang: Lang }) {
       root.addEventListener("touchmove", onTouch, { passive: true });
       root.addEventListener("touchend", onTouchEnd);
       root.addEventListener("focusin", onFocus);
+      root.addEventListener("focusout", onBlur);
       document.addEventListener("visibilitychange", sync);
       canvas.addEventListener("webglcontextlost", fallBack);
       onStage.current = true;
@@ -216,6 +225,7 @@ export default function TuinContent({ lang }: { lang: Lang }) {
         root.removeEventListener("touchmove", onTouch);
         root.removeEventListener("touchend", onTouchEnd);
         root.removeEventListener("focusin", onFocus);
+        root.removeEventListener("focusout", onBlur);
         document.removeEventListener("visibilitychange", sync);
         canvas.removeEventListener("webglcontextlost", fallBack);
         onStage.current = false;
