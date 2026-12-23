@@ -75,6 +75,9 @@ type Plant = {
   h: number;
   loaded: boolean;
   requested: boolean;
+  /** Mislukte pogingen, en vanaf wanneer het opnieuw mag */
+  failed: number;
+  retryAt: number;
   atFinale: boolean;
 };
 
@@ -133,7 +136,8 @@ export class Garden {
   private raf = 0;
   private last = 0;
   private clock = 0;
-  private slow = 0;
+  /** Meting van de beeldsnelheid, zie tune() */
+  private pace = { sum: 0, n: 0, tries: 0, base: 0, from: 1, done: false };
   private dpr: number;
   private size = { w: 0, h: 0 };
   private disposed = false;
@@ -142,8 +146,8 @@ export class Garden {
   private insets: { top: number; bottom: number[] } = { top: 0, bottom: [] };
   private frames = 0;
 
-  /** Wordt aangeroepen als het eerste beeld met planten klaar is */
-  onReady?: () => void;
+  /** Plant i is geladen en staat in de tuin */
+  onPlant?: (index: number) => void;
   /** Voortgang van het opgloeien, voor het geluid: plant i bereikt het vuur */
   onIgnite?: (index: number) => void;
   private ignited = new Set<number>();
@@ -462,6 +466,8 @@ export class Garden {
       h,
       loaded: false,
       requested: false,
+      failed: 0,
+      retryAt: 0,
       atFinale: false,
     };
     this.plants[index] = plant;
@@ -508,7 +514,7 @@ export class Garden {
 
   private load(i: number) {
     const p = this.plants[i];
-    if (!p || p.requested) return;
+    if (!p || p.requested || p.failed >= 4 || performance.now() < p.retryAt) return;
     p.requested = true;
     const base = (this.opts.base ?? "") + p.def.src;
     const done = (tex: THREE.Texture, key: "uMap" | "uRelief") => {
@@ -524,11 +530,19 @@ export class Garden {
       const u = p.mesh.material.uniforms;
       if (u.uMap.value && u.uRelief.value) {
         p.loaded = true;
-        if (i === 0) this.onReady?.();
+        this.onPlant?.(i);
       }
     };
-    this.loader.load(`${base}.webp`, (t) => done(t, "uMap"));
-    this.loader.load(`${base}-relief.webp`, (t) => done(t, "uRelief"));
+    // Slecht bereik: een paar keer opnieuw proberen, steeds met wat meer tijd ertussen
+    const retry = () => {
+      if (!p.requested) return;
+      p.requested = false;
+      p.failed++;
+      p.retryAt = performance.now() + 1200 * 2 ** p.failed;
+    };
+    const u = p.mesh.material.uniforms;
+    if (!u.uMap.value) this.loader.load(`${base}.webp`, (t) => done(t, "uMap"), undefined, retry);
+    if (!u.uRelief.value) this.loader.load(`${base}-relief.webp`, (t) => done(t, "uRelief"), undefined, retry);
   }
 
   // -------------------------------------------------------------- camera
@@ -767,18 +781,49 @@ export class Garden {
     this.raf = requestAnimationFrame(this.loop);
     const dt = Math.min(0.1, (now - this.last) / 1000 || 0.016);
     this.last = now;
-    // Trage telefoon: stap voor stap minder pixels in plaats van haperen
-    if (++this.frames > 30) {
-      this.slow = this.slow * 0.95 + (dt > 0.026 ? 0.05 : 0);
-      if (this.slow > 0.6 && this.dpr > 0.9) {
-        this.dpr = Math.max(0.85, this.dpr * 0.8);
-        this.slow = 0;
-        this.frames = 0;
-        this.resize(this.size.w, this.size.h);
-      }
-    }
+    this.tune(dt);
     this.frame(dt);
   };
+
+  /**
+   * Trage telefoon: stap voor stap minder pixels in plaats van haperen. Maakt dat na twee stappen niets
+   * uit, dan ligt het niet aan de pixels maar begrenst het toestel zelf (energiebesparing op een iPhone
+   * is 30 beelden per seconde): dan terug naar scherp, en niet meer proberen.
+   */
+  private tune(dt: number) {
+    const t = this.pace;
+    if (t.done || ++this.frames <= 30) return;
+    t.sum += dt;
+    if (++t.n < 45) return;
+    const avg = t.sum / t.n;
+    t.sum = t.n = 0;
+    if (avg < 0.024) {
+      t.tries = 0;
+      return;
+    }
+    const lowest = this.dpr <= 0.85;
+    const helped = t.tries > 0 && avg <= t.base * 0.85;
+    if (t.tries > 0 && !helped && (t.tries >= 2 || lowest)) {
+      this.setSharpness(t.from);
+      t.done = true;
+    } else if (lowest) {
+      t.done = true;
+    } else {
+      if (t.tries === 0 || helped) {
+        t.base = avg;
+        t.from = this.dpr;
+        t.tries = 0;
+      }
+      t.tries++;
+      this.setSharpness(Math.max(0.85, this.dpr * 0.8));
+    }
+  }
+
+  private setSharpness(dpr: number) {
+    this.dpr = dpr;
+    this.frames = 0;
+    this.resize(this.size.w, this.size.h);
+  }
 
   // -------------------------------------------------------------- bediening
 
@@ -816,6 +861,7 @@ export class Garden {
     if (this.raf || this.disposed) return;
     this.last = performance.now();
     this.frames = 0;
+    this.pace.sum = this.pace.n = 0;
     this.raf = requestAnimationFrame(this.loop);
   }
 

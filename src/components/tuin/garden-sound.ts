@@ -21,8 +21,9 @@ export class GardenSound {
   private room: ConvolverNode;
   private noise: AudioBuffer;
   private on = false;
+  private disposed = false;
 
-  constructor(ctx: BaseAudioContext = new AudioContext()) {
+  constructor(ctx: BaseAudioContext) {
     this.ctx = ctx;
     const rate = ctx.sampleRate;
 
@@ -130,16 +131,21 @@ export class GardenSound {
   }
 
   async setOn(on: boolean) {
+    if (this.disposed) return;
     this.on = on;
     const t = this.ctx.currentTime;
     const ctx = this.ctx as AudioContext;
-    if (on && ctx.state === "suspended" && ctx.resume) await ctx.resume();
+    if (on && ctx.state !== "running" && ctx.resume) {
+      await ctx.resume().catch(() => {});
+      if (!this.on) return; // intussen weer uitgezet of de pagina verlaten
+    }
     this.out.gain.cancelScheduledValues(t);
     this.out.gain.setTargetAtTime(on ? 0.9 : 0, t, on ? 0.5 : 0.15);
   }
 
   dispose() {
     this.on = false;
-    void (this.ctx as AudioContext).close?.();
+    this.disposed = true;
+    this.out.disconnect(); // meteen stil; de pagina sluit de AudioContext
   }
 }

@@ -365,8 +365,8 @@ body.menu-open {
   transform: translateX(-50%);
   transition: opacity 0.6s ease;
 }
-.tuin[data-mode="laadt"] .tuin-foto,
-.tuin[data-mode="3d"] .tuin-foto {
+/* Pas weg als diezelfde bloem in 3D geladen is; anders blijft de foto staan */
+.tuin[data-mode="3d"] .tuin-foto[data-in3d] {
   opacity: 0;
 }
 .tuin-slottekst {

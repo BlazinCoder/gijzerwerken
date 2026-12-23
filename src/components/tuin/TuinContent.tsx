@@ -24,7 +24,9 @@ const VAST = 0.4 / 1.4 / 2; // helft van het vastgezette deel, in stukken
 function webglOk() {
   try {
     const c = document.createElement("canvas");
-    return !!c.getContext("webgl2");
+    const gl = c.getContext("webgl2");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext(); // proefcontext meteen weer opruimen
+    return !!gl;
   } catch {
     return false;
   }
@@ -36,15 +38,31 @@ export default function TuinContent({ lang }: { lang: Lang }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gardenRef = useRef<Garden | null>(null);
   const soundRef = useRef<GardenSound | null>(null);
-  // "foto" = gewone pagina, "laadt" = 3D komt eraan, "3d" = de tuin staat
+  const audioRef = useRef<AudioContext | null>(null);
+  const wantSound = useRef(false);
+  const onStage = useRef(false); // de tuin draait en is in beeld
+  // "foto" = gewone pagina, "laadt" = 3D komt eraan (foto's staan er nog), "3d" = de tuin staat
   const [mode, setMode] = useState<"foto" | "laadt" | "3d">("foto");
   const [sound, setSound] = useState(false);
   const [fairOver, setFairOver] = useState(false);
 
   useEffect(() => {
     if (Date.now() >= Date.parse(announcement.hideFrom)) setFairOver(true);
+  }, []);
+
+  const syncSound = useCallback(() => {
+    void soundRef.current?.setOn(wantSound.current && onStage.current && !document.hidden);
+  }, []);
+
+  /** Geluid helemaal weg: bij het verlaten van de pagina, of als de 3D-tuin uitvalt */
+  const stopSound = useCallback(() => {
+    wantSound.current = false;
+    setSound(false);
+    soundRef.current?.dispose();
+    soundRef.current = null;
+    if (audioRef.current && audioRef.current.state !== "closed") void audioRef.current.close();
+    audioRef.current = null;
   }, []);
 
   useEffect(() => {
@@ -56,24 +74,38 @@ export default function TuinContent({ lang }: { lang: Lang }) {
 
     let gone = false;
     let cleanup = () => {};
+    // Terug naar de gewone pagina met foto's; kan op elk moment
+    const fallBack = () => {
+      cleanup();
+      cleanup = () => {};
+      if (gone) return;
+      stopSound();
+      setMode("foto");
+    };
     setMode("laadt");
 
-    void import("./garden-scene").then(({ Garden }) => {
+    import("./garden-scene").then(({ Garden }) => {
       if (gone) return;
       const coarse = window.matchMedia("(pointer: coarse)").matches;
       let garden: Garden;
       try {
         garden = new Garden(canvas, getTuin(lang), { small: coarse || window.innerWidth < 760 });
       } catch {
-        setMode("foto");
+        fallBack();
         return;
       }
-      gardenRef.current = garden;
-      garden.onReady = () => !gone && setMode("3d");
+      const signs = Array.from(root.querySelectorAll<HTMLElement>("[data-bord]"));
+      const photos = Array.from(root.querySelectorAll<HTMLElement>(".tuin-foto"));
+      // Een foto maakt pas plaats als diezelfde bloem in 3D geladen is. Lukt dat niet, dan blijft de foto staan.
+      garden.onPlant = (i) => {
+        if (gone) return;
+        photos[i]?.setAttribute("data-in3d", "");
+        setMode("3d");
+      };
       garden.onIgnite = (i) => soundRef.current?.strike(i);
 
-      const signs = Array.from(root.querySelectorAll<HTMLElement>("[data-bord]"));
       let step = 1;
+      let progress = -1;
       const measure = () => {
         const parts = root.querySelectorAll<HTMLElement>("[data-stuk]");
         step = parts.length > 1 ? parts[1].offsetTop - parts[0].offsetTop : window.innerHeight * 1.4;
@@ -93,13 +125,25 @@ export default function TuinContent({ lang }: { lang: Lang }) {
       const onScroll = () => {
         const s = -root.getBoundingClientRect().top;
         const p = s / step - 1 - VAST;
+        progress = p;
         garden.setProgress(p);
         signs.forEach((el) => {
           const d = Math.abs(p - Number(el.dataset.bord));
           const o = Math.min(1, Math.max(0, (0.4 - d) / 0.2));
+          // Alleen doorzichtig, niet `visibility: hidden`: schermlezer en Tab moeten bij elk bordje kunnen
           el.style.opacity = String(o);
-          el.style.visibility = o < 0.01 ? "hidden" : "visible";
+          el.style.pointerEvents = o < 0.05 ? "none" : "";
         });
+      };
+      // Tab naar een bordje dat nog niet in beeld is: loop er meteen heen
+      const onFocus = (e: FocusEvent) => {
+        const target = e.target as HTMLElement;
+        const sign = target.closest<HTMLElement>("[data-bord]");
+        if (!sign || !target.matches(":focus-visible")) return;
+        const k = Number(sign.dataset.bord);
+        if (Math.abs(progress - k) < 0.12) return;
+        const top = window.scrollY + root.getBoundingClientRect().top + (k + 1 + VAST) * step;
+        requestAnimationFrame(() => window.scrollTo({ top, behavior: "instant" }));
       };
       let width = 0;
       const onResize = () => {
@@ -140,21 +184,14 @@ export default function TuinContent({ lang }: { lang: Lang }) {
       const sync = () => {
         if (inView && !document.hidden) garden.start();
         else garden.stop();
-        if (!inView || document.hidden) void soundRef.current?.setOn(false);
-        else if (soundRef.current && root.dataset.geluid === "aan") void soundRef.current.setOn(true);
+        onStage.current = inView;
+        syncSound();
       };
       const io = new IntersectionObserver(([e]) => {
         inView = e.isIntersecting;
         sync();
       });
       io.observe(root);
-
-      const onLost = (e: Event) => {
-        e.preventDefault();
-        garden.stop();
-        setMode("foto");
-        signs.forEach((el) => el.removeAttribute("style"));
-      };
 
       window.addEventListener("scroll", onScroll, { passive: true });
       window.addEventListener("resize", onResize);
@@ -163,10 +200,10 @@ export default function TuinContent({ lang }: { lang: Lang }) {
       root.addEventListener("touchstart", onTouch, { passive: true });
       root.addEventListener("touchmove", onTouch, { passive: true });
       root.addEventListener("touchend", onTouchEnd);
+      root.addEventListener("focusin", onFocus);
       document.addEventListener("visibilitychange", sync);
-      canvas.addEventListener("webglcontextlost", onLost);
-      onResize();
-      garden.start();
+      canvas.addEventListener("webglcontextlost", fallBack);
+      onStage.current = true;
 
       cleanup = () => {
         io.disconnect();
@@ -178,31 +215,47 @@ export default function TuinContent({ lang }: { lang: Lang }) {
         root.removeEventListener("touchstart", onTouch);
         root.removeEventListener("touchmove", onTouch);
         root.removeEventListener("touchend", onTouchEnd);
+        root.removeEventListener("focusin", onFocus);
         document.removeEventListener("visibilitychange", sync);
-        canvas.removeEventListener("webglcontextlost", onLost);
+        canvas.removeEventListener("webglcontextlost", fallBack);
+        onStage.current = false;
         garden.dispose();
-        gardenRef.current = null;
+        signs.forEach((el) => el.removeAttribute("style"));
+        photos.forEach((el) => el.removeAttribute("data-in3d"));
       };
-    });
+
+      onResize();
+      garden.start();
+    }).catch(fallBack); // 3D-code niet geladen (slecht bereik): de foto's blijven gewoon staan
 
     return () => {
       gone = true;
       cleanup();
-      soundRef.current?.dispose();
-      soundRef.current = null;
+      stopSound();
     };
-  }, [lang]);
+  }, [lang, stopSound, syncSound]);
 
-  const toggleSound = useCallback(async () => {
-    const next = !sound;
-    setSound(next);
-    if (rootRef.current) rootRef.current.dataset.geluid = next ? "aan" : "uit";
-    if (next && !soundRef.current) {
-      const { GardenSound } = await import("./garden-sound");
-      soundRef.current = new GardenSound();
+  const toggleSound = useCallback(() => {
+    wantSound.current = !wantSound.current;
+    setSound(wantSound.current);
+    if (audioRef.current) {
+      syncSound(); // geluid is er al, of wordt nog geladen en kijkt straks zelf naar wantSound
+      return;
     }
-    await soundRef.current?.setOn(next);
-  }, [sound]);
+    // Meteen in de klik maken: Safari staat geluid alleen toe vanuit een tik
+    const ctx = new AudioContext();
+    audioRef.current = ctx;
+    void ctx.resume();
+    import("./garden-sound")
+      .then(({ GardenSound }) => {
+        if (audioRef.current !== ctx) return; // pagina intussen verlaten
+        soundRef.current = new GardenSound(ctx);
+        syncSound();
+      })
+      .catch(() => {
+        if (audioRef.current === ctx) stopSound();
+      });
+  }, [stopSound, syncSound]);
 
   return (
     <div ref={rootRef} className="tuin relative" data-mode={mode}>
@@ -275,7 +328,7 @@ export default function TuinContent({ lang }: { lang: Lang }) {
             type="button"
             onClick={toggleSound}
             aria-pressed={sound}
-            className="pointer-events-auto flex h-11 items-center gap-2 rounded-full border border-cream/20 bg-iron-900/70 px-4 text-xs text-cream/80 transition-colors hover:border-copper hover:text-copper"
+            className="pointer-events-auto flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-cream/20 bg-iron-900/70 text-xs md:px-4 text-cream/80 transition-colors hover:border-copper hover:text-copper"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
               <path strokeLinejoin="round" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z" />
@@ -285,7 +338,8 @@ export default function TuinContent({ lang }: { lang: Lang }) {
                 <path strokeLinecap="round" d="m16 9.5 5 5m0-5-5 5" />
               )}
             </svg>
-            {t.sound}
+            {/* op de telefoon alleen het pictogram, zodat de knop zo min mogelijk van de bloem bedekt */}
+            <span className="sr-only md:not-sr-only">{t.sound}</span>
           </button>
         </div>
       )}
