@@ -176,7 +176,8 @@ function MaakProcesStap({
           ))
         )}
       </div>
-      <div className="mt-6 text-center">
+      {/* Dekkende achtergrond: de koperen lijn loopt achter het bijschrift langs, niet erdoorheen */}
+      <div className="mx-auto mt-4 w-fit max-w-md bg-iron-900 px-4 py-2 text-center">
         <span className="font-playfair text-sm tracking-[0.3em] text-copper">
           {String(index + 1).padStart(2, "0")}
         </span>
