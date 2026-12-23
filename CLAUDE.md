@@ -75,13 +75,14 @@ src/
 │   │   │   ├── PortfolioContent.tsx  # Client: filters, grid, lightbox
 │   │   │   └── [slug]/       # page.tsx, view.tsx, PortfolioDetailContent.tsx
 │   │   ├── over/             # page.tsx, view.tsx, OverContent.tsx (beeldvullende hero, verhaal + "Waar het begon", werkplaats, feiten; zie "Hero op /over")
+│   │   ├── tuin/             # page.tsx, view.tsx (cursief lettertype + metadata); inhoud in components/tuin (zie "De tuin")
 │   │   ├── proces/           # page.tsx, view.tsx, ProcesContent.tsx (tijdlijn)
 │   │   └── contact/          # page.tsx, view.tsx (kop), ContactContent.tsx (formulier + info)
 │   └── en/                   # Engelse site onder /en: alleen dunne page.tsx-bestanden die de view.tsx uit (nl) gebruiken
 │       ├── layout.tsx        # Root layout en-GB → RootDocument
 │       ├── template.tsx, not-found.tsx, error.tsx, page.tsx
 │       ├── 404/page.tsx      # Wordt out/en/404.html
-│       └── portfolio/, portfolio/[slug]/, over/, proces/, contact/
+│       └── portfolio/, portfolio/[slug]/, tuin/, over/, proces/, contact/
 ├── i18n/
 │   ├── config.ts             # LANGS, Lang, localePath, splitLang, absoluteUrl, HTML_LANG, OG_LOCALE, LANG_STORAGE_KEY
 │   ├── nl.ts                 # Nederlandse woordenlijst = de bron (type Dictionary)
@@ -115,12 +116,18 @@ src/
 │   │   ├── ResponsivePicture.tsx # <picture> met WebP-srcset rond een bestaande <img>; manifest via env
 │   │   ├── ParallaxImage.tsx # Gradient placeholder met parallax
 │   │   └── ContactForm.tsx   # Formulier met validatie, Formspree submit
+│   ├── tuin/
+│   │   ├── TuinContent.tsx   # /tuin: stukken met bordjes en foto's, koppelt scroll, muis en vinger aan de 3D-tuin
+│   │   ├── garden-scene.ts   # De 3D-tuin (three.js, zonder React): planten, gras, vijver, hemel, camera, lantaarn
+│   │   ├── shaders.ts        # Alle GLSL van de tuin
+│   │   └── garden-sound.ts   # Wind en metaalklanken (WebAudio), alleen na een klik
 │   └── three/
 │       ├── SparkParticles.tsx # R3F: ambient 3 lagen (90) + burst-pool vanuit het logo, delta-tijd, ronde vonken
 │       ├── HeroEmbers.tsx    # CSS: 12 vonkjes rond het logo (touch) / 7 statische gloeipunten (reduced motion)
 │       └── ForgeSparks.tsx   # CSS-vonken op de achtergrond van alle pagina's (vaste seed)
 ├── data/
 │   ├── portfolio.ts          # Alle werken in twee talen (PortfolioEntry) + getPortfolioItems(lang) / getPortfolioItemBySlug(slug, lang)
+│   ├── tuin.ts               # Volgorde, maat en bordje per bloem in de tuin; citaten worden gecontroleerd tegen portfolio.ts
 │   ├── announcement.ts       # Bericht van Gijs: kop en tekst per taal, en de einddatum (`hideFrom`)
 │   └── image-variants.json   # GEGENEREERD (gitignored): manifest van de beeldvarianten
 └── public/
@@ -230,6 +237,17 @@ docs/
 - **Testen:** de Chromium van Playwright speelt geen H.264; test video met `chromium.launch({ channel: "chrome" })`. Voor het geluid: `--autoplay-policy=document-user-activation-required` (streng) en `no-user-gesture-required` (vrij). `page.evaluate()` en locators tellen als gebaar en geven een vals resultaat: lees de stand via CDP `Runtime.evaluate` met `userGesture: false` en klik op coördinaten (`page.mouse`, `page.touchscreen`). De lokale server moet Range-verzoeken (206) aankunnen.
 - **Na een deploy:** `curl -s -o /dev/null -D - -H "Range: bytes=0-1" https://gijzerwerken.com/videos/gijs-film.mp4` (en `gijs-film-720.mp4`) moet 206 met `content-range` geven; bij 200 kan Safari de video weigeren. Dan niets zelf in Cloudflare wijzigen, eerst aan Luke voorleggen.
 
+## De tuin (/tuin)
+- **Wat:** een wandeling in het donker langs de tien bloemen en planten van Gijs. Scrollen = lopen, muis of vinger = de lantaarn. Elke bloem gloeit van de voet naar de top op, alsof hij uit het vuur komt. Slotbeeld: alles bij elkaar onder de maan, met Nock Nock (verdwijnt na `announcement.hideFrom` en wordt dan een algemene oproep).
+- **Opbouw:** de HTML is een gewone pagina met per bloem een foto en een bordje. `TuinContent` laadt `garden-scene.ts` pas in de browser (dynamic import, three staat dus niet in de andere pagina's). Zonder WebGL of met "beweging beperken" blijft het de gewone fotopagina. `data-mode` op `.tuin`: `foto`, `laadt`, `3d`.
+- **Voortgang:** een stuk is 140svh met een vastgezet scherm van 100svh. `progress` −1 = ingang, 0..n−1 = bij bloem i, n = slot. Het toneel is 100lvh, `sticky` op `top: 0` en ligt onder de menubalk (zie "Statusbalk op iPhone"; /tuin zit in de toets).
+- **Plaats van de bloem:** `setInsets` geeft de menubalk en de hoogte van elk bordje door; de camera kiest zelf de afstand zodat de bloem in de vrije ruimte past. Onder 768 px staat het bordje onder de bloem, daarboven ernaast.
+- **Beelden (`public/images/tuin/`):** `<naam>.webp` is de uitgesneden foto (transparant, max. 1280 px hoog), `<naam>-relief.webp` zijn drie grijze vlakken onder elkaar: normaal x, normaal y, diepte. Gemaakt uit de eigen foto's (ISNet/SAM voor het masker, Depth Anything V2 voor de diepte); de scripts daarvoor staan niet in de repo. Bij de klaproos is de steel naar onderen doorgetrokken (op de foto zit hij in een klem).
+- **Een bloem toevoegen:** beide beelden maken, een regel in `src/data/tuin.ts` (met een letterlijke zin uit de beschrijving en een plek in `finale`), en `public/images/tuin/tuin-delen.jpg` opnieuw maken.
+- **Snelheid:** beelden laden pas als de bezoeker in de buurt komt, tekenen stopt buiten beeld en in een ander tabblad, en bij haperen gaat de resolutie stap voor stap omlaag.
+- **Geluid:** staat uit tot de bezoeker klikt; helemaal in de browser gemaakt, geen bestanden.
+- **Testen in Chrome zonder videokaart:** `--use-angle=swiftshader --enable-unsafe-swiftshader`; dat is traag, wacht 5 tot 7 seconden na een sprong.
+
 ## Hero op /over
 - **Volgorde op /over:** hero met foto, "Het Verhaal", blok "Waar het begon", "De Werkplaats", feiten, Instagram.
 - **Foto's:** `public/images/portfolio/gijs-werkplaats.jpg` (2400×1350, liggend, vanaf md) en `gijs-werkplaats-mobiel.jpg` (1200×1500, staande uitsnede, mobiel). Beide JPG q84 zonder EXIF, gemaakt met `node scripts/convert-over-hero.mjs [pad naar het origineel]` uit het origineel van 3840×2160 (staat niet in de repo). De staande uitsnede is 1728×2160 vanaf x=307. De WebP-varianten maakt de build.
@@ -250,7 +268,7 @@ docs/
 - Elke pagina: canonical van de eigen taal, hreflang `nl`, `en` en `x-default` (→ Nederlands) met absolute URL's, wederkerig; `og:locale` `nl_NL` / `en_GB` met de andere als `og:locale:alternate`. De 404's hebben geen van deze en zijn `noindex`
 - Root layout (`RootDocument`): `metadataBase` voor absolute OG URL resolutie; canonical en hreflang staan bewust níet in de layout, zodat een foutpagina ze niet erft
 - LocalBusiness JSON-LD in de **root layout** (precies één keer op elke pagina); homepage heeft daarnaast een `WebSite`-schema (name + url). `WebSite`, `ImageGallery` en `CreativeWork` hebben `inLanguage` (`nl` / `en-GB`); de `VideoObject` niet (één film voor beide talen)
-- `public/robots.txt` + `src/app/sitemap.ts` (→ `/sitemap.xml`): 56 URL's (28 per taal), elk met hreflang-verwijzingen; komt uit `portfolio.ts`, dus een nieuw werk staat er vanzelf in. Bewust zonder `lastmod`: er is geen echte wijzigingsdatum per pagina, en de builddatum zou bij elke deploy alles als gewijzigd melden
+- `public/robots.txt` + `src/app/sitemap.ts` (→ `/sitemap.xml`): 58 URL's (29 per taal), elk met hreflang-verwijzingen; komt uit `portfolio.ts`, dus een nieuw werk staat er vanzelf in. Bewust zonder `lastmod`: er is geen echte wijzigingsdatum per pagina, en de builddatum zou bij elke deploy alles als gewijzigd melden
 - Deelafbeelding per taal: `/og-image.png` (nl) en `/og-image-en.png` (en); elk werk heeft een eigen deelkaart van 1200×630 (`/og/<slug>.jpg` en `/og/<slug>-en.jpg`: foto, titel, materiaal, logo), gemaakt door `scripts/generate-og-cards.ts` in de prebuild; een nieuw werk krijgt hem vanzelf. De uitsnede volgt `cardPosition`. Los draaien: `npm run og`
 - Omschrijving van een werk: hele zinnen uit `description` tot 155 tekens; een eigen tekst kan met `metaDescription: { nl, en }` in `portfolio.ts` (nu alleen Het Lint)
 - Detailpagina's sturen JSON-LD `CreativeWork` uit, **geen** `Product`/`offers`/`availability` — er wordt niets via de site verkocht
@@ -334,7 +352,11 @@ docs/
 
 - **2026-12-23 (polijstronde):** Afwerking zonder nieuw ontwerp (rollback-tag `checkpoint-voor-polijstronde-dec`). **Foto's:** /proces en "De werkplaats" op /over tonen echte werkplaatsfoto's uit de maakprocessen in plaats van portfoliofoto's. **Raster:** Blauwe Waterlelies en Anthurium wisselden van plek (liggende foto in de brede tegel, staande in de hoge), Klaproos kreeg een andere uitsnede; titels staan op touch altijd in beeld; de onzichtbare vergrootknop is daar weg. **Detailpagina:** het fotokader volgt de beeldverhouding (geen grijze balken); "Ook interessant" loopt door de hele lijst, beschikbaar werk eerst; het contactonderwerp is "Vraag over een kunstwerk" bij beschikbaar werk. **Contact:** formulier en e-mailadres staan weer in de HTML. **Delen:** eigen deelkaart per werk. **Toegankelijkheid:** snelkoppeling naar de inhoud, focus in de lightbox, contrast van kleine tekst, Esc sluit het mobiele menu. Teksten van Gijs zijn niet gewijzigd.
 
+- **2026-12-23 (de tuin):** Nieuwe pagina /tuin en /en/tuin (rollback-tag `checkpoint-voor-tuin`), akkoord van Luke op het concept. Werking: zie "De tuin". Bewust niet in het menu: links onder "Het verhaal" op /over en onder het bericht op /portfolio. Verder: de koperen lijn bij "Het maakproces" loopt nu achter de bijschriften langs in plaats van erdoorheen.
+
 ## Openstaande taken
+- Gijs: de plantennamen op de bordjes in de tuin nalopen (`latin` en `common` in `src/data/tuin.ts`), vooral Telopea truncata (waratah van Tasmanië) en Papaver rhoeas
+- Luke: de tuin op de iPhone (Safari) proberen: loopt hij vloeiend, volgt het licht de vinger, werkt het geluid
 - Luke/Gijs: KvK-nummer en vestigingsadres op de site, en een privacyverklaring bij het contactformulier (nog nergens op de site)
 - Luke: op de iPhone (Safari) proberen: film start stil, eerste tik zet het geluid aan, scrollen niet, groot beeld met geluid
 - Gijs: Het Lint noemt "Veiling · KWF" en "de hoogste bieder", het bericht zegt dat hij lint én opbrengst doneert; Luke vraagt het na, tot dan blijft Het Lint staan

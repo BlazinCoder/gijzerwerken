@@ -104,6 +104,13 @@ export default function OverContent({ lang }: { lang: Lang }) {
               </motion.p>
             ))}
           </div>
+          <Link
+            href={localePath(lang, "/tuin")}
+            className="mt-6 inline-flex items-center gap-2 py-3 text-sm uppercase tracking-widest text-copper transition-colors hover:text-copper-light"
+          >
+            {getDict(lang).garden.enter}
+            <span aria-hidden="true">&rarr;</span>
+          </Link>
         </div>
 
         {/* Waar het begon: de vroegere hoofdfoto, in dezelfde staande 3:4-uitsnede */}

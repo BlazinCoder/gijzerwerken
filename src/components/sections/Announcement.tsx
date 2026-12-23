@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { announcement } from "@/data/announcement";
-import type { Lang } from "@/i18n";
+import { getDict, localePath, type Lang } from "@/i18n";
 
 /**
  * Bericht van Gijs: kop links, tekst rechts (vanaf md), tussen twee dunne koperen lijnen.
@@ -36,6 +37,13 @@ export default function Announcement({ lang }: { lang: Lang }) {
           {paragraphs.map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
+          <Link
+            href={localePath(lang, "/tuin")}
+            className="inline-flex items-center gap-2 py-3 text-sm uppercase tracking-widest text-copper transition-colors hover:text-copper-light"
+          >
+            {getDict(lang).garden.enter}
+            <span aria-hidden="true">&rarr;</span>
+          </Link>
         </div>
       </div>
     </section>

@@ -1688,3 +1688,128 @@ Adres: `/portfolio/rvs-schoorsteenkap` en `/en/portfolio/rvs-schoorsteenkap`
 
 - NL: Het Lint: een groot stalen lint van Gijs Gonlag voor KWF Kankerbestrijding. Te zien op Nock Nock Art Fair in Amsterdam, 4 t/m 7 maart 2027.
 - EN: The Ribbon: a large steel ribbon by Gijs Gonlag for KWF Dutch Cancer Society. On show at Nock Nock Art Fair in Amsterdam, 4–7 March 2027.
+
+## De tuin
+
+**Titel in Google**
+
+- NL: De tuin
+- EN: The garden
+
+**Beschrijving in Google**
+
+- NL: Wandel door de botanische tuin van metaal van Gijs Gonlag: tien bloemen en planten van koper, messing en staal, bij het licht van een lantaarn.
+- EN: Walk through Gijs Gonlag's botanical garden of metal: ten flowers and plants of copper, brass and steel, by the light of a lantern.
+
+**Titel bij delen (WhatsApp, Facebook)**
+
+- NL: De tuin van Gijs Gonlag | Gijzerwerken
+- EN: The garden of Gijs Gonlag | Gijzerwerken
+
+**Beschrijving van de deelafbeelding**
+
+- NL: Metalen bloemen van Gijs Gonlag bij elkaar in het donker, onder een grote maan
+- EN: Metal flowers by Gijs Gonlag gathered in the dark, under a large moon
+
+**Kop**
+
+- NL: De tuin
+- EN: The garden
+
+**Citaat (uit Het verhaal)**
+
+- NL: “Zo groeit stap voor stap mijn eigen botanische tuin van metaal.”
+- EN: “And so, step by step, my own botanical garden of metal is growing.”
+
+**Aanwijzing: scrollen**
+
+- NL: Scroll om te wandelen
+- EN: Scroll to walk
+
+**Aanwijzing: muis**
+
+- NL: Jij draagt de lantaarn: beweeg je muis
+- EN: You carry the lantern: move your mouse
+
+**Aanwijzing: vinger**
+
+- NL: Jij draagt de lantaarn: het licht volgt je vinger
+- EN: You carry the lantern: the light follows your finger
+
+**Link op het bordje**
+
+- NL: Bekijk dit werk
+- EN: View this work
+
+**Knop: geluid**
+
+- NL: Geluid
+- EN: Sound
+
+**Kop aan het eind (tot en met de beurs)**
+
+- NL: Kom de tuin in het echt bekijken
+- EN: Come and see the garden for real
+
+**Tekst aan het eind (tot en met de beurs)**
+
+- NL: Van 4 t/m 7 maart 2027 op Nock Nock Art Fair in Amsterdam.
+- EN: 4–7 March 2027 at Nock Nock Art Fair in Amsterdam.
+
+**Kop aan het eind (na de beurs)**
+
+- NL: Een bloem die nooit uitbloeit
+- EN: A flower that never fades
+
+**Tekst aan het eind (na de beurs)**
+
+- NL: Interesse in een werk uit de tuin, of een eigen idee? Gijs denkt graag mee.
+- EN: Interested in a work from the garden, or an idea of your own? Gijs is happy to help.
+
+**Knop aan het eind**
+
+- NL: Neem contact op
+- EN: Get in touch
+
+**Link aan het eind**
+
+- NL: Alle werken
+- EN: All works
+
+**Link naar de tuin (Over Gijs en portfolio)**
+
+- NL: Loop door de tuin
+- EN: Walk through the garden
+
+**Bordjes: plantennaam en zin (letterlijk uit de beschrijving van het werk)**
+
+- klaproos (Papaver rhoeas)
+  - NL: Een klaproos die nooit uitbloeit.
+  - EN: A poppy that never fades.
+- koperen-tulpenboeket (Tulipa)
+  - NL: Een boeket dat blijft.
+  - EN: A bouquet that lasts.
+- stalen-zonnebloem (Helianthus annuus)
+  - NL: Een bloem van tijd, vuur en aandacht.
+  - EN: A flower of time, fire and care.
+- ridderspoor (Delphinium)
+  - NL: Dit proces is bewust versneld, waardoor de natuur zelf onderdeel werd van het uiteindelijke werk.
+  - EN: This process was deliberately sped up, so that nature itself became part of the final work.
+- blauwe-waterlelies (Nymphaea caerulea)
+  - NL: De Egyptenaren geloofden dat de zon uit een bloem werd geboren.
+  - EN: The Egyptians believed that the sun was born from a flower.
+- anthurium (Flamingoplant / Flamingo flower)
+  - NL: Waar de vlam het koper raakte, bleef een regenboog achter.
+  - EN: Where the flame touched the copper, it left a rainbow behind.
+- waratah-bloem (Telopea truncata)
+  - NL: De bloem staat voor de wildernis van het eiland.
+  - EN: The flower stands for the wilderness of the island.
+- roos-moederdag (Rosa)
+  - NL: Verhit en daarna verbogen tot de perfecte vorm.
+  - EN: Heated and then bent into the perfect form.
+- musa-basjoo (Japanse bananenplant / Japanese banana plant)
+  - NL: Elk koperen blad is met de hand gemaakt, en geen twee zijn hetzelfde in maat of vorm.
+  - EN: Every copper leaf is made by hand, and no two are the same size or shape.
+- pioenroos (Paeonia)
+  - NL: Deze pioenroos is geïnspireerd op de pioenrozen in de voortuin van mijn ouders.
+  - EN: This peony was inspired by the peonies in my parents' front garden.

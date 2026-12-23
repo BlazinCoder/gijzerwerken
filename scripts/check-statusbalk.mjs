@@ -15,7 +15,7 @@
 import { chromium } from "@playwright/test";
 
 const base = (process.argv[2] || "http://127.0.0.1:4173").replace(/\/$/, "");
-const NL = ["/portfolio", "/over", "/proces", "/contact", "/portfolio/het-lint"];
+const NL = ["/portfolio", "/tuin", "/over", "/proces", "/contact", "/portfolio/het-lint"];
 const PAGES = [...NL, ...NL.map((p) => "/en" + p)];
 const SCROLLS = [0, 500];
 

@@ -13,6 +13,7 @@ import { languageAlternates } from "@/i18n/metadata";
 const PAGES: { path: string; priority: number }[] = [
   { path: "/", priority: 1.0 },
   { path: "/portfolio", priority: 0.9 },
+  { path: "/tuin", priority: 0.8 },
   { path: "/over", priority: 0.7 },
   { path: "/proces", priority: 0.6 },
   { path: "/contact", priority: 0.8 },

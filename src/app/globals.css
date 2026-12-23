@@ -283,3 +283,164 @@ body.menu-open {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ------------------------------------------------------------------ De tuin (/tuin)
+   Het toneel (canvas) staat vast terwijl de stukken eroverheen scrollen. Zonder 3D (geen WebGL) is het een
+   gewone pagina met foto's. `sticky` begint op top: 0, onder de menubalk (z-index 50): de menubalk blijft
+   dus het voorste element aan de bovenrand (zie "Statusbalk op iPhone" in CLAUDE.md). */
+.tuin {
+  background: #0a0a0a;
+}
+.tuin-toneel {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  margin-bottom: -100vh;
+  margin-bottom: -100lvh;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.tuin[data-mode="3d"] .tuin-toneel {
+  opacity: 1;
+}
+.tuin-vignet {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(10, 10, 10, 0.55), transparent 22%),
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(5, 5, 6, 0.6));
+}
+.tuin-stuk {
+  position: relative;
+  height: 140vh;
+  height: 140svh;
+}
+.tuin-slot {
+  position: relative;
+  height: 120vh;
+  height: 120svh;
+}
+.tuin-scherm {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.tuin-latijn {
+  font-family: var(--font-latijn), var(--font-playfair), Georgia, serif;
+  font-style: italic;
+}
+/* Naambordje, zoals in een botanische tuin: een plaatje metaal met vier nagels */
+.tuin-bord {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid rgba(196, 122, 42, 0.34);
+  border-radius: 3px;
+  background: linear-gradient(160deg, rgba(26, 24, 22, 0.95), rgba(12, 12, 12, 0.95));
+  box-shadow: inset 0 1px 0 rgba(245, 240, 235, 0.07), 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+.tuin-nagels {
+  position: absolute;
+  inset: 7px;
+  pointer-events: none;
+  --n: radial-gradient(circle, rgba(232, 168, 73, 0.75) 0 1.5px, rgba(0, 0, 0, 0.6) 1.8px 2.4px, transparent 2.7px);
+  background:
+    var(--n) 0 0 / 6px 6px no-repeat,
+    var(--n) 100% 0 / 6px 6px no-repeat,
+    var(--n) 0 100% / 6px 6px no-repeat,
+    var(--n) 100% 100% / 6px 6px no-repeat;
+}
+.tuin-foto {
+  position: absolute;
+  top: calc(var(--navbar-h) + 2svh);
+  left: 50%;
+  width: auto;
+  max-width: 86vw;
+  height: 46svh;
+  object-fit: contain;
+  transform: translateX(-50%);
+  transition: opacity 0.6s ease;
+}
+.tuin[data-mode="laadt"] .tuin-foto,
+.tuin[data-mode="3d"] .tuin-foto {
+  opacity: 0;
+}
+.tuin-slottekst {
+  background: linear-gradient(to top, rgba(10, 10, 10, 0.92), rgba(10, 10, 10, 0.7) 55%, transparent);
+}
+.tuin-lijn {
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(to bottom, transparent, #c47a2a);
+  transform-origin: top;
+  animation: tuin-lijn 2.6s ease-in-out infinite;
+}
+@keyframes tuin-lijn {
+  0% { transform: scaleY(0); opacity: 1; }
+  60% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+.tuin-geluid {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+  pointer-events: none;
+}
+.tuin-geluid > button {
+  transform: translate(-1rem, calc(-100% - 1rem));
+}
+@media (min-width: 768px) {
+  .tuin-bord {
+    padding: 1.75rem 2rem;
+  }
+  .tuin-foto {
+    position: static;
+    height: min(74svh, 46rem);
+    max-width: 44vw;
+    margin: calc(var(--navbar-h) * 0.6) 7vw 0;
+    transform: none;
+  }
+}
+@media (max-width: 767px) {
+  /* onderin zit het bordje; op de telefoon hangt de knop daarom onder de menubalk */
+  .tuin-geluid {
+    bottom: calc(100svh - var(--navbar-h) - 0.75rem);
+  }
+  .tuin-geluid > button {
+    transform: translate(-1rem, 0);
+  }
+}
+/* Kleine telefoon: slottekst compacter, zodat de tuin erboven te zien blijft */
+@media (max-height: 700px) and (max-width: 767px) {
+  .tuin-slottekst h2 { font-size: 1.6rem; }
+  .tuin-slottekst p { margin-top: 0.4rem; font-size: 0.9375rem; }
+  .tuin-slottekst > div { margin-top: 0.75rem; }
+}
+/* Telefoon op zijn kant: weinig hoogte, dus een compact bordje */
+@media (min-width: 640px) and (max-height: 500px) {
+  .tuin-bord {
+    padding: 0.8rem 1.15rem;
+    margin-bottom: 0.75rem;
+  }
+  .tuin-bord h2 { font-size: 1.5rem; }
+  .tuin-bord p { font-size: 0.875rem; line-height: 1.4; margin-top: 0.3rem; }
+  .tuin-bord a { margin-top: 0; padding-block: 0.6rem; }
+  .tuin-slottekst h2 { font-size: 1.6rem; }
+  .tuin-slottekst > div { margin-top: 0.5rem; }
+  .tuin-geluid { bottom: calc(100svh - var(--navbar-h) - 0.5rem); }
+  .tuin-geluid > button { transform: translate(-0.75rem, 0); }
+}
+/* Beweging beperkt: geen vastgezette stukken, gewoon een pagina onder elkaar */
+@media (prefers-reduced-motion: reduce) {
+  .tuin-toneel { display: none; }
+  .tuin-stuk, .tuin-slot { height: auto; min-height: 100svh; }
+  .tuin-scherm { position: relative; height: auto; min-height: 100svh; }
+  .tuin-lijn { animation: none; }
+}
