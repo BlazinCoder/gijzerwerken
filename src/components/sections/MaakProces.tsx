@@ -10,7 +10,7 @@ import {
 } from "framer-motion";
 import type { ProcessStep } from "@/data/portfolio";
 import SectionHeader from "@/components/ui/SectionHeader";
-import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
+import ResponsivePicture, { imageAspect, imageSize } from "@/components/ui/ResponsivePicture";
 import { getDict, type Lang } from "@/i18n";
 
 interface MaakProcesProps {
@@ -50,6 +50,7 @@ function ProcesFoto({
             src={src}
             alt={alt}
             loading="lazy"
+            {...imageSize(src)}
             className={
               paired ? "aspect-[3/4] w-full object-cover" : "h-auto w-full"
             }

@@ -197,6 +197,19 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Een veld dat focus krijgt (bijv. na een foutmelding) komt niet onder de menubalk terecht */
+input,
+textarea,
+select {
+  scroll-margin-top: 150px;
+}
+
+/* Toetsenbordfocus in de huiskleur in plaats van de blauwe browserring; niet bij muis of touch */
+:focus-visible {
+  outline: 2px solid var(--color-copper-light);
+  outline-offset: 3px;
+}
+
 body {
   color: var(--color-cream);
   background: var(--color-iron-900);

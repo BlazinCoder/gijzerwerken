@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CopyrightYear from "@/components/layout/CopyrightYear";
 import { getDict, localePath, type Lang } from "@/i18n";
 
 export default function Footer({ lang }: { lang: Lang }) {
@@ -24,19 +25,27 @@ export default function Footer({ lang }: { lang: Lang }) {
             />
           </Link>
 
-          {/* Instagram */}
-          <a
-            href="https://instagram.com/gijzerwerken"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm tracking-widest uppercase text-cream/50 hover:text-copper transition-all duration-300 active:scale-[0.97]"
-          >
-            @gijzerwerken
-          </a>
+          {/* Instagram en e-mail */}
+          <div className="flex flex-col items-center gap-x-8 md:flex-row">
+            <a
+              href="https://instagram.com/gijzerwerken"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-3 text-sm tracking-widest uppercase text-cream/60 hover:text-copper transition-all duration-300 active:scale-[0.97]"
+            >
+              @gijzerwerken
+            </a>
+            <a
+              href="mailto:info@gijzerwerken.com"
+              className="py-3 text-sm tracking-wide text-cream/60 hover:text-copper transition-all duration-300 active:scale-[0.97]"
+            >
+              info@gijzerwerken.com
+            </a>
+          </div>
 
           {/* Copyright */}
-          <p className="text-sm text-cream/30">
-            &copy; {new Date().getFullYear()} Gijzerwerken
+          <p className="text-sm text-cream/60">
+            &copy; <CopyrightYear buildYear={new Date().getFullYear()} /> Gijzerwerken
           </p>
         </div>
       </div>

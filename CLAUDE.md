@@ -17,7 +17,7 @@ Portfoliowebsite voor Gijs Gonlag, metaalkunstenaar uit Schiedam. Upcycled metaa
 ## Deployment
 
 ### Cloudflare Pages
-- **Build command:** `npm run build` (draait eerst `prebuild` = beeldvarianten met sharp, zie "Beeldvarianten", en daarna `postbuild` = de 404's op hun plek en gecontroleerd, zie "Twee talen")
+- **Build command:** `npm run build` (draait eerst `prebuild` = beeldvarianten met sharp, zie "Beeldvarianten", en de deelkaarten per werk, zie "SEO"; daarna `postbuild` = de 404's op hun plek en gecontroleerd, zie "Twee talen")
 - **Build output directory:** `out`
 - **Node.js version:** 20 (`NODE_VERSION`; volgens Luke 30-11-2026)
 - Push naar `main` → automatische deploy
@@ -41,7 +41,8 @@ node scripts/serve-out.mjs out 4173
 - `copper`: #c47a2a (primair accent)
 - `copper-light`: #e8a849 (hover, highlights)
 - `copper-dark`: #9a5f1e (shadows)
-- `rust`: #8b3a2a (warm accent)
+- `rust`: #8b3a2a (warm accent; te donker voor tekst)
+- `rust-text`: #d9806a (foutmeldingen: leesbaar op iron-900 en iron-800)
 - `ember`: #e8a849 (glow effecten)
 - `ember-glow`: #f5c96b (particles, licht)
 - `cream`: #f5f0eb (body tekst)
@@ -75,7 +76,7 @@ src/
 │   │   │   └── [slug]/       # page.tsx, view.tsx, PortfolioDetailContent.tsx
 │   │   ├── over/             # page.tsx, view.tsx, OverContent.tsx (beeldvullende hero, verhaal + "Waar het begon", werkplaats, feiten; zie "Hero op /over")
 │   │   ├── proces/           # page.tsx, view.tsx, ProcesContent.tsx (tijdlijn)
-│   │   └── contact/          # page.tsx, view.tsx (kop + Suspense), ContactContent.tsx (formulier + info)
+│   │   └── contact/          # page.tsx, view.tsx (kop), ContactContent.tsx (formulier + info)
 │   └── en/                   # Engelse site onder /en: alleen dunne page.tsx-bestanden die de view.tsx uit (nl) gebruiken
 │       ├── layout.tsx        # Root layout en-GB → RootDocument
 │       ├── template.tsx, not-found.tsx, error.tsx, page.tsx
@@ -93,19 +94,21 @@ src/
 │   │   ├── RootDocument.tsx  # <html lang>, fonts, sitebrede metadata, LocalBusiness JSON-LD, navbar, footer; gedeeld door beide root layouts
 │   │   ├── Navbar.tsx        # Vaste balk: logo, menu (vanaf md), taalknop, hamburger (onder md)
 │   │   ├── LanguageSwitch.tsx # Taalknop: pil NL/EN (zie "Twee talen")
-│   │   └── Footer.tsx        # Logo, Instagram, copyright
+│   │   ├── Footer.tsx        # Logo, Instagram, e-mail, copyright
+│   │   └── CopyrightYear.tsx # Jaartal: bouwjaar in de HTML, in de browser bijgewerkt
 │   ├── sections/
 │   │   ├── Hero.tsx          # Homepage-hero (100svh): logo, vonken, ademende gloed; hover alleen met muis
 │   │   ├── NotFoundView.tsx  # 404-inhoud in één taal
 │   │   ├── ErrorView.tsx     # Foutscherm in één taal
 │   │   ├── MaakProces.tsx    # Scroll-gekoppeld maakproces-verhaal op detailpagina (optioneel per item)
 │   │   ├── NewestWork.tsx    # Spotlight "Nieuwste werk" op /portfolio (het item met isNew)
+│   │   ├── IdeaCta.tsx       # "Eigen idee?" + knop naar contact (onder /proces en onder het raster op /portfolio)
 │   │   ├── WerkplaatsFilm.tsx # Filmvak op /portfolio: de film start vanzelf, met geluid als de browser dat toestaat (zie "Film op /portfolio")
 │   │   └── Announcement.tsx  # Bericht van Gijs op /portfolio, verdwijnt vanzelf (data/announcement.ts)
 │   ├── ui/
 │   │   ├── PageTransition.tsx # Fade-in + copper glow overlay
 │   │   ├── PortfolioCard.tsx # Card met 3D tilt, hover overlay
-│   │   ├── Lightbox.tsx      # Fullscreen viewer met keyboard nav (portal naar body)
+│   │   ├── Lightbox.tsx      # Fullscreen viewer: role=dialog, focus blijft binnen, link naar het werk (portal naar body)
 │   │   ├── Loupe.tsx         # Opt-in vergrootglas (2×/3×) voor detailpagina + Lightbox
 │   │   ├── SectionHeader.tsx # Herbruikbare sectie-titel met copper underline
 │   │   ├── AnimatedCounter.tsx # Eindwaarde in de HTML; telt pas op als hij bij het laden buiten beeld stond
@@ -125,9 +128,11 @@ src/
     ├── og-image.png, og-image-en.png  # deelafbeelding per taal (scripts/generate-og-image.mjs [nl|en])
     ├── videos/               # gijs-film.mp4 + gijs-film-720.mp4 (filmvak), proces/<werk>/ (maakproces); elk bestand < 25 MiB
     ├── images/video/         # beelden van het filmvak: gijs-film-start.jpg (poster), gijs-film-poster.jpg (eindscherm + JSON-LD)
+    ├── og/                   # GEGENEREERD (gitignored): deelkaart 1200×630 per werk en taal
     └── varianten/            # GEGENEREERD (gitignored): WebP-varianten, spiegelt de paden onder public/
 scripts/
 ├── generate-image-variants.mjs # prebuild/predev: JPG → WebP-varianten + manifest
+├── generate-og-cards.ts        # prebuild/predev: deelkaart per werk en taal (satori + sharp, lettertypen in scripts/fonts/)
 ├── postbuild.mjs               # na de build: out/niet-gevonden.html → out/404.html, controleert beide 404's (stopt de build bij een fout)
 ├── serve-out.mjs               # lokale testserver die Cloudflare Pages nabootst
 ├── compare-nl.mjs              # vergelijkt de Nederlandse pagina's van twee exports (tekst, title, description, canonical)
@@ -172,7 +177,10 @@ docs/
 - Body scroll lock via `body.menu-open` class (hergebruikt door Navbar + Lightbox)
 - Static export: `output: 'export'` in next.config.mjs
 - Portfolio data in `src/data/portfolio.ts` — single source of truth
-- `useSearchParams` altijd in `Suspense` wrapper
+- **Geen `useSearchParams`.** Bij een static export haalt die alles binnen de `Suspense` uit de HTML (tot 23-12-2026 stonden het formulier en het e-mailadres daardoor niet in de HTML). Lees `window.location.search` in een `useEffect`, zoals `ContactContent`
+- Sectie met een `x`-animatie bij het inkomen: `overflow-x-clip` op de sectie, anders wordt de pagina even te breed
+- Titels en knoppen die pas bij hover verschijnen zijn op touch altijd zichtbaar (`[@media(hover:none)]`) of weg
+- Focusring in koper via `:focus-visible` in `globals.css`; niet per component uitzetten zonder zichtbaar alternatief
 - Alle foto-slots zijn gevuld; gradient alleen als onError fallback bij ontbrekende afbeelding
 - 3D tilt via useRef + directe DOM mutatie (geen React state op mousemove)
 - `next/navigation` gebruiken (niet `next/router`)
@@ -187,7 +195,7 @@ docs/
 - Foto's (JPG uit `public/`) altijd via `ResponsivePicture` om de `<img>` heen, met een `sizes` die past bij de plek (zie "Beeldvarianten")
 
 ## Beeldvarianten
-- **Hoe ze ontstaan:** `scripts/generate-image-variants.mjs` draait als `prebuild` (dus ook in de Cloudflare-build) en in `predev` (na `rm -rf .next`); los: `npm run images`. Het scant elke `.jpg/.jpeg/.JPG/.JPEG` onder `public/` (ook met spaties in de naam), behalve `public/varianten/` en de lokale back-upmap `public/images/portfolio/originals/`.
+- **Hoe ze ontstaan:** `scripts/generate-image-variants.mjs` draait als `prebuild` (dus ook in de Cloudflare-build) en in `predev` (na `rm -rf .next`); los: `npm run images`. Het scant elke `.jpg/.jpeg/.JPG/.JPEG` onder `public/` (ook met spaties in de naam), behalve `public/varianten/`, `public/og/` en de lokale back-upmap `public/images/portfolio/originals/`.
 - **Wat het maakt:** WebP q82 (smartSubsample, EXIF-oriëntatie, ICC-profiel behouden) op 480/800/1200/1600 px breed, nooit breder dan het origineel; een stap boven 90% van de originele breedte vervalt, het origineel is dan de bovenste variant. Een bron van 2400 px of breder krijgt ook een variant van 2400 (nu alleen de liggende hero van /over, voor brede en retina-schermen). Uitvoer: `public/varianten/<pad zonder extensie>-<breedte>.webp` (`/images/portfolio/pioenroos.jpg` → `/varianten/images/portfolio/pioenroos-800.webp`). Is een WebP niet kleiner dan de JPG (al zwaar gecomprimeerde WhatsApp-foto's), dan vervalt hij en staat de originele JPG met zijn breedte in de srcset (`j` in het manifest; nu o.a. Het Lint, smoker).
 - **Manifest:** `src/data/image-variants.json` = `{ "/images/…jpg": { w: [breedtes], r: breedte/hoogte, j? } }`. `next.config.mjs` leest het in als `process.env.IMAGE_VARIANTS`. Ontbreekt het (verse clone, `npx next build` zonder prebuild), dan geven typecheck en build alleen een waarschuwing en rendert `ResponsivePicture` de kale `<img>`.
 - **Controle:** het script stopt de build (exit 1) als een JPG na afloop niet al zijn varianten heeft, of als twee bronnen op dezelfde variantnaam uitkomen (`a.jpg` + `a.JPG`).
@@ -243,7 +251,8 @@ docs/
 - Root layout (`RootDocument`): `metadataBase` voor absolute OG URL resolutie; canonical en hreflang staan bewust níet in de layout, zodat een foutpagina ze niet erft
 - LocalBusiness JSON-LD in de **root layout** (precies één keer op elke pagina); homepage heeft daarnaast een `WebSite`-schema (name + url). `WebSite`, `ImageGallery` en `CreativeWork` hebben `inLanguage` (`nl` / `en-GB`); de `VideoObject` niet (één film voor beide talen)
 - `public/robots.txt` + `src/app/sitemap.ts` (→ `/sitemap.xml`): 56 URL's (28 per taal), elk met hreflang-verwijzingen; komt uit `portfolio.ts`, dus een nieuw werk staat er vanzelf in. Bewust zonder `lastmod`: er is geen echte wijzigingsdatum per pagina, en de builddatum zou bij elke deploy alles als gewijzigd melden
-- Deelafbeelding per taal: `/og-image.png` (nl) en `/og-image-en.png` (en); detailpagina's delen de hoofdfoto van het werk
+- Deelafbeelding per taal: `/og-image.png` (nl) en `/og-image-en.png` (en); elk werk heeft een eigen deelkaart van 1200×630 (`/og/<slug>.jpg` en `/og/<slug>-en.jpg`: foto, titel, materiaal, logo), gemaakt door `scripts/generate-og-cards.ts` in de prebuild; een nieuw werk krijgt hem vanzelf. De uitsnede volgt `cardPosition`. Los draaien: `npm run og`
+- Omschrijving van een werk: hele zinnen uit `description` tot 155 tekens; een eigen tekst kan met `metaDescription: { nl, en }` in `portfolio.ts` (nu alleen Het Lint)
 - Detailpagina's sturen JSON-LD `CreativeWork` uit, **geen** `Product`/`offers`/`availability` — er wordt niets via de site verkocht
 - `/portfolio` stuurt naast `ImageGallery` een `VideoObject` uit (de film in het filmvak; `(nl)/portfolio/view.tsx`)
 - Favicon: SVG in `src/app/icon.svg`
@@ -251,7 +260,7 @@ docs/
 ## Besluiten (Luke)
 - **/shop is verwijderd (2026-10-06).** De route, ShopCard en `data/shop.ts` staan alleen nog in de git-geschiedenis (laatste versie: tag `checkpoint-voor-ronde-1`). `/shop` geeft de 404-pagina.
 - **Stem:** beschrijvingen van werken en citaten van Gijs in de ik-vorm. "Het Verhaal" en het bijschrift "Waar het begon" op /over zijn Gijs' eigen stem, dus ook ik-vorm. Overige site-teksten (Proces, Contact, UI) in de derde persoon over Gijs. "We" wordt niet gebruikt. *("We" is sinds 30-11-2026 overal weg; de rest van de derde persoon nog doorvoeren in de tekstronde.)*
-- **Koppen:** Nederlandse schrijfwijze, alleen een hoofdletter aan het begin ("Het maakproces"). *(Nog doorvoeren.)*
+- **Koppen:** Nederlandse schrijfwijze, alleen een hoofdletter aan het begin ("Het maakproces"). *(Doorgevoerd op 23-12-2026; titels van werken zijn namen en blijven zoals ze zijn.)*
 - **Noodventiel i18n: vervallen (19-12-2026).** Het oude plan (bij een ontbrekende EN-vertaling tijdelijk de NL-tekst met `noindex` en alleen een waarschuwing) geldt niet meer: een ontbrekende Engelse tekst is nu een buildfout. Zie "Twee talen".
 - **Twee talen (19-12-2026):** Nederlands blijft de standaard op dezelfde adressen; Engels onder `/en`. Elk nieuw werk en elke nieuwe tekst krijgt beide talen. Sleutel voor de eigen taalkeuze: `gz-lang`.
 - **Aambeeld-silhouet bij hover op het hero-logo: weg** (ronde 1).
@@ -323,7 +332,10 @@ docs/
 
 - **2026-12-23:** Geluid van de film zo direct mogelijk aan, en nieuw bericht van Gijs (rollback-tag `checkpoint-voor-film-geluid`). Werking: zie "Film op /portfolio". Met Luke afgesproken, anders dan de opdracht: "geluid uit" in `sessionStorage` in plaats van een variabele, testen met `scripts/serve-out.mjs`, en geluid uitzetten in groot beeld telt ook als zelf uitgezet. Zelf toegevoegd: de 250 ms stilstand vóór de eerste start. Bericht: drie alinea's, kop en tekst bovenaan uitgelijnd, `hideFrom` ongewijzigd. **Gemeten in Chrome** (1440×900 en 390×844 met touch, streng en vrij beleid). **Niet te testen in Chrome:** Safari en iPhone.
 
+- **2026-12-23 (polijstronde):** Afwerking zonder nieuw ontwerp (rollback-tag `checkpoint-voor-polijstronde-dec`). **Foto's:** /proces en "De werkplaats" op /over tonen echte werkplaatsfoto's uit de maakprocessen in plaats van portfoliofoto's. **Raster:** Blauwe Waterlelies en Anthurium wisselden van plek (liggende foto in de brede tegel, staande in de hoge), Klaproos kreeg een andere uitsnede; titels staan op touch altijd in beeld; de onzichtbare vergrootknop is daar weg. **Detailpagina:** het fotokader volgt de beeldverhouding (geen grijze balken); "Ook interessant" loopt door de hele lijst, beschikbaar werk eerst; het contactonderwerp is "Vraag over een kunstwerk" bij beschikbaar werk. **Contact:** formulier en e-mailadres staan weer in de HTML. **Delen:** eigen deelkaart per werk. **Toegankelijkheid:** snelkoppeling naar de inhoud, focus in de lightbox, contrast van kleine tekst, Esc sluit het mobiele menu. Teksten van Gijs zijn niet gewijzigd.
+
 ## Openstaande taken
+- Luke/Gijs: KvK-nummer en vestigingsadres op de site, en een privacyverklaring bij het contactformulier (nog nergens op de site)
 - Luke: op de iPhone (Safari) proberen: film start stil, eerste tik zet het geluid aan, scrollen niet, groot beeld met geluid
 - Gijs: Het Lint noemt "Veiling · KWF" en "de hoogste bieder", het bericht zegt dat hij lint én opbrengst doneert; Luke vraagt het na, tot dan blijft Het Lint staan
 - Luke: op de iPhone bevestigen dat boven de menubalk alles effen donker is (zie "Statusbalk op iPhone"); pas daarna geldt het als opgelost

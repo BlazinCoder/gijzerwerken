@@ -2,11 +2,12 @@
 
 import { useEffect, useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { splitParagraphs, type PortfolioItem, type Category } from "@/data/portfolio";
 import Loupe from "@/components/ui/Loupe";
 import ResponsivePicture from "@/components/ui/ResponsivePicture";
-import { getDict, type Lang } from "@/i18n";
+import { getDict, localePath, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -40,6 +41,17 @@ export default function Lightbox({
   const [photoIndex, setPhotoIndex] = useState(initialPhotoIndex);
   const imgRef = useRef<HTMLImageElement>(null);
   const reducedMotion = useReducedMotion();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  // Dialoog: focus naar de sluitknop, en bij sluiten terug naar waar de bezoeker vandaan kwam.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
 
   const photos =
     item?.images && item.images.length > 0 ? item.images : item ? [item.imageSrc] : [];
@@ -87,6 +99,25 @@ export default function Lightbox({
         onClose();
         return;
       }
+      // Tab blijft binnen de lightbox
+      if (e.key === "Tab" && dialogRef.current) {
+        const stops = [
+          ...Array.from(dialogRef.current.querySelectorAll<HTMLElement>("button, a[href]")),
+        ].filter((el) => el.offsetParent !== null);
+        if (stops.length === 0) return;
+        const first = stops[0];
+        const last = stops[stops.length - 1];
+        const active = document.activeElement;
+        const outside = !dialogRef.current.contains(active);
+        if (e.shiftKey && (active === first || outside)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || outside)) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
       if (e.key === "ArrowLeft") {
         if (e.shiftKey) {
           goItemPrev();
@@ -123,6 +154,10 @@ export default function Lightbox({
   // onder de vaste navbar (z-50) viel en de bovenkant van de lightbox (sluitknop) bedekt werd.
   return createPortal(
     <motion.div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.dialog(item.title)}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -140,8 +175,10 @@ export default function Lightbox({
       >
         {/* Close button */}
         <button
+          ref={closeRef}
+          type="button"
           onClick={onClose}
-          className="absolute -top-2 right-4 z-10 text-3xl text-cream/50 transition-colors hover:text-cream md:right-0"
+          className="absolute -top-4 right-3 z-10 flex h-11 w-11 rounded-full items-center justify-center text-3xl leading-none text-cream/70 transition-colors hover:text-cream md:right-0"
           aria-label={t.close}
         >
           &times;
@@ -253,17 +290,25 @@ export default function Lightbox({
                 {item.material}
               </span>
               {item.dimensions && (
-                <span className="text-xs uppercase tracking-widest text-cream/40">
+                <span className="text-xs uppercase tracking-widest text-cream/60">
                   {item.dimensions}
                 </span>
               )}
             </div>
 
             {hasMultiplePhotos && (
-              <span className="text-xs uppercase tracking-wider text-cream/40">
+              <span className="text-xs uppercase tracking-wider text-cream/60">
                 {t.photoCount(photoIndex + 1, photos.length)}
               </span>
             )}
+
+            <Link
+              href={localePath(lang, `/portfolio/${item.id}`)}
+              className="inline-flex items-center gap-2 self-start py-3 text-sm uppercase tracking-widest text-copper transition-colors hover:text-copper-light"
+            >
+              {t.viewWork}
+              <span aria-hidden="true">&rarr;</span>
+            </Link>
           </div>
         </div>
 
@@ -278,7 +323,7 @@ export default function Lightbox({
               <span aria-hidden="true">&larr;</span>
               <span>{t.prevWork}</span>
             </button>
-            <span className="text-xs uppercase tracking-wider text-cream/30">
+            <span className="text-xs uppercase tracking-wider text-cream/60">
               {currentIndex + 1} / {items.length}
             </span>
             <button

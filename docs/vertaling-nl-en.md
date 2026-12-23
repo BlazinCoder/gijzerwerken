@@ -61,7 +61,7 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Het proces**
 
-- NL: Het Proces
+- NL: Het proces
 - EN: The process
 
 **Contact**
@@ -552,7 +552,7 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Kop: het verhaal**
 
-- NL: Het Verhaal
+- NL: Het verhaal
 - EN: The story
 
 **Het verhaal, alinea 1**
@@ -587,28 +587,33 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Kop: de werkplaats**
 
-- NL: De Werkplaats
+- NL: De werkplaats
 - EN: The workshop
 
 **Beschrijving van werkplaatsfoto 1**
 
-- NL: Cortenstaal roos
-- EN: Corten steel rose
+- NL: Gijs haalt een plaat koper door de wals
+- EN: Gijs feeding a sheet of copper through the roller
 
 **Beschrijving van werkplaatsfoto 2**
 
-- NL: Handgemaakte smoker
-- EN: Handmade smoker
+- NL: Gijs knipt een blad uit een plaat koper
+- EN: Gijs cutting a leaf from a sheet of copper
 
 **Beschrijving van werkplaatsfoto 3**
 
-- NL: Industriële eettafel
-- EN: Industrial dining table
+- NL: Gijs werkt aan een koperen blad op de lastafel
+- EN: Gijs working on a copper leaf at the welding table
 
 **Beschrijving van werkplaatsfoto 4**
 
-- NL: Waratah bloem
-- EN: Waratah flower
+- NL: Een metalen tulp op de werkbank, met gereedschap aan de wand
+- EN: A metal tulip on the workbench, with tools on the wall
+
+**Link naar het proces**
+
+- NL: Bekijk het proces
+- EN: See the process
 
 **Feit: actief sinds**
 
@@ -622,7 +627,7 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Feit: gerecycled materiaal**
 
-- NL: Gerecycled Materiaal
+- NL: Gerecycled materiaal
 - EN: Recycled material
 
 **Oproep Instagram**
@@ -634,7 +639,7 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Titel in Google**
 
-- NL: Het Proces
+- NL: Het proces
 - EN: The process
 
 **Beschrijving in Google**
@@ -644,7 +649,7 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Titel bij delen (WhatsApp, Facebook)**
 
-- NL: Het Proces | Gijzerwerken
+- NL: Het proces | Gijzerwerken
 - EN: The process | Gijzerwerken
 
 **Beschrijving bij delen**
@@ -659,7 +664,7 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Kop**
 
-- NL: Het Proces
+- NL: Het proces
 - EN: The process
 
 **Inleiding**
@@ -669,7 +674,7 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Stap 1 › Titel**
 
-- NL: Inspiratie & Ontwerp
+- NL: Inspiratie & ontwerp
 - EN: Inspiration & design
 
 **Stap 1 › Beschrijving**
@@ -677,9 +682,14 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 - NL: Elk project begint met een idee — soms van een klant, soms van een toevallige vondst op de sloop. Gijs schetst het ontwerp op papier, bepaalt de verhoudingen en kiest welke materialen het verhaal het beste vertellen.
 - EN: Every project begins with an idea — sometimes from a client, sometimes from a chance find at the scrapyard. Gijs sketches the design on paper, works out the proportions and chooses which materials tell the story best.
 
+**Stap 1 › Beschrijving van de foto**
+
+- NL: Een echte paua-schelp uit Nieuw-Zeeland, de inspiratie voor een sculptuur
+- EN: A real paua shell from New Zealand, the inspiration for a sculpture
+
 **Stap 2 › Titel**
 
-- NL: Materiaal Verzamelen
+- NL: Materiaal verzamelen
 - EN: Gathering materials
 
 **Stap 2 › Beschrijving**
@@ -687,9 +697,14 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 - NL: Op zoek naar het juiste materiaal bezoekt Gijs sloopterreinen, recyclingbedrijven en oude fabrieken. Elk stuk metaal heeft een eigen karakter — roestpatronen, buigingen en texturen die het verhaal van het kunstwerk vormen.
 - EN: In search of the right material, Gijs visits scrapyards, recycling companies and old factories. Every piece of metal has a character of its own — rust patterns, bends and textures that shape the story of the artwork.
 
+**Stap 2 › Beschrijving van de foto**
+
+- NL: De roodkoperen ketel uit een afgedankte boiler, met Gijs ernaast
+- EN: The red copper tank from a discarded boiler, with Gijs beside it
+
 **Stap 3 › Titel**
 
-- NL: Vormen & Lassen
+- NL: Vormen & lassen
 - EN: Shaping & welding
 
 **Stap 3 › Beschrijving**
@@ -697,9 +712,14 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 - NL: Met slijptol, pers en lasapparaat worden de losse onderdelen samengevoegd tot een geheel. Dit is waar het echte vakwerk zit: millimeter voor millimeter wordt het ontwerp werkelijkheid. Elke las wordt met de hand gezet.
 - EN: With an angle grinder, a press and a welder, the separate parts are joined into a whole. This is where the real craftsmanship lies: millimetre by millimetre, the design becomes reality. Every weld is made by hand.
 
+**Stap 3 › Beschrijving van de foto**
+
+- NL: Gijs slijpt een oude boiler open terwijl de vonken eraf vliegen
+- EN: Gijs cutting open an old boiler with the grinder, sparks flying
+
 **Stap 4 › Titel**
 
-- NL: Afwerking & Patina
+- NL: Afwerking & patina
 - EN: Finishing & patina
 
 **Stap 4 › Beschrijving**
@@ -707,15 +727,25 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 - NL: Na het vormen volgt de afwerking. Sommige stukken worden gepolijst voor een strak resultaat, andere worden bewust ruw gelaten of behandeld met een patina. De afwerking bepaalt het karakter — industrieel, elegant of verweerd.
 - EN: After the shaping comes the finishing. Some pieces are polished for a sleek result, others are deliberately left rough or treated with a patina. The finish decides the character — industrial, elegant or weathered.
 
+**Stap 4 › Beschrijving van de foto**
+
+- NL: Kleuren die met de vlam in het RVS van de Paua zijn gebrand
+- EN: Colours burnt into the stainless steel of the Paua with the flame
+
 **Stap 5 › Titel**
 
-- NL: Het Eindresultaat
+- NL: Het eindresultaat
 - EN: The final result
 
 **Stap 5 › Beschrijving**
 
 - NL: Na dagen of weken werk staat het kunstwerk er. Klaar om een plek te krijgen in een huis, tuin of openbare ruimte. Elk stuk is uniek, volledig met de hand gemaakt, en vertelt het verhaal van het materiaal waaruit het is geboren.
 - EN: After days or weeks of work, the artwork is there. Ready to find its place in a home, a garden or a public space. Every piece is unique, made entirely by hand, and tells the story of the material it was born from.
+
+**Stap 5 › Beschrijving van de foto**
+
+- NL: Musa Basjoo: een koperen bananenplant in een oude melkbus
+- EN: Musa Basjoo: a copper banana plant in an old milk churn
 
 **Kop onderaan**
 
@@ -836,7 +866,7 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Formulier › Onderwerp › maatwerk**
 
-- NL: Maatwerk aanvraag
+- NL: Maatwerkaanvraag
 - EN: Custom work request
 
 **Formulier › Onderwerp › kunstwerk**
@@ -1627,3 +1657,34 @@ Adres: `/portfolio/rvs-schoorsteenkap` en `/en/portfolio/rvs-schoorsteenkap`
 - NL: Deze schoorsteen heb ik in mijn eigen dorp Kethel mogen plaatsen — een van de mooiste daken van het dorp. Op maat gemaakte schoorsteenkap van staal met een Shamrock als bekroning.
 - EN: I had the honour of placing this chimney in my own village of Kethel — on one of the most beautiful roofs in the village. A made-to-measure steel chimney cap, crowned with a shamrock.
 
+## Toegevoegd in de polijstronde (december 2026)
+
+**Snelkoppeling voor toetsenbord en schermlezer**
+
+- NL: Naar de inhoud
+- EN: Skip to content
+
+**Fotovenster: naam voor schermlezers**
+
+- NL: Foto's van {1}
+- EN: Photos of {1}
+
+**Fotovenster: link naar het werk**
+
+- NL: Bekijk dit werk
+- EN: View this work
+
+**Knop bij Het Lint zolang er geen actiepagina is**
+
+- NL: Vraag over {1}? Neem contact op →
+- EN: Question about {1}? Get in touch →
+
+**Titel van de 404-pagina in de browser**
+
+- NL: Pagina niet gevonden
+- EN: Page not found
+
+**Het Lint: beschrijving in Google en bij delen**
+
+- NL: Het Lint: een groot stalen lint van Gijs Gonlag voor KWF Kankerbestrijding. Te zien op Nock Nock Art Fair in Amsterdam, 4 t/m 7 maart 2027.
+- EN: The Ribbon: a large steel ribbon by Gijs Gonlag for KWF Dutch Cancer Society. On show at Nock Nock Art Fair in Amsterdam, 4–7 March 2027.

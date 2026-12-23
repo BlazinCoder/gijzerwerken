@@ -125,9 +125,19 @@ export default function RootDocument({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
         />
+        {/* Alleen zichtbaar bij Tab. Bewust `absolute` en niet `fixed`: bovenaan ligt nooit een vaste
+            laag boven de menubalk (zie "Statusbalk op iPhone" in CLAUDE.md). */}
+        <a
+          href="#inhoud"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-copper focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-iron-900"
+        >
+          {t.skipToContent}
+        </a>
         <ForgeSparks />
         <Navbar lang={lang} />
-        <main className="relative z-[1]">{children}</main>
+        <main id="inhoud" tabIndex={-1} className="relative z-[1] focus:outline-none">
+          {children}
+        </main>
         <div className="relative z-[1]">
           <Footer lang={lang} />
         </div>

@@ -45,6 +45,16 @@ export default function Navbar({ lang }: { lang: Lang }) {
     return () => document.body.classList.remove("menu-open");
   }, [menuOpen]);
 
+  // Esc sluit het menu, zoals bij de lightbox
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   return (
     <>
       <nav
