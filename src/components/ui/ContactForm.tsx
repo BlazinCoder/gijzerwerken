@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { getDict, type Dictionary, type Lang } from "@/i18n";
 
@@ -60,10 +60,10 @@ function validate(data: FormData, t: FormTexts): FormErrors {
 }
 
 const inputClasses =
-  "w-full rounded-lg border border-iron-700/50 bg-iron-800 px-4 py-3 text-cream placeholder:text-cream/30 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-copper/50 focus:border-copper/50";
+  "w-full rounded-lg border border-iron-700/50 bg-iron-800 px-4 py-3 text-cream placeholder:text-cream/40 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-copper/50 focus:border-copper/50";
 
 const errorInputClasses =
-  "w-full rounded-lg border border-rust bg-iron-800 px-4 py-3 text-cream placeholder:text-cream/30 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-rust/50 focus:border-rust/50";
+  "w-full rounded-lg border border-rust bg-iron-800 px-4 py-3 text-cream placeholder:text-cream/40 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-rust/50 focus:border-rust/50";
 
 const labelClasses =
   "mb-2 block text-sm tracking-widest uppercase text-cream/70";
@@ -78,6 +78,20 @@ export default function ContactForm({
     "idle" | "submitting" | "success" | "error"
   >("idle");
   const [errors, setErrors] = useState<FormErrors>({});
+  const subjectRef = useRef<HTMLSelectElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // De voorgevulde waarden komen uit de querystring en zijn er pas na het laden (zie ContactContent).
+  // Alleen invullen zolang de bezoeker het veld niet zelf heeft aangeraakt.
+  useEffect(() => {
+    if (defaultOnderwerp && subjectRef.current) {
+      subjectRef.current.value = SUBJECT_VALUES[subjectFromParam(defaultOnderwerp, t.subjects)];
+    }
+    if (defaultBericht && messageRef.current && !messageRef.current.value) {
+      messageRef.current.value = defaultBericht;
+    }
+  }, [defaultOnderwerp, defaultBericht, t.subjects]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -86,6 +100,9 @@ export default function ContactForm({
 
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
+      // Naar het eerste veld dat nog niet klopt
+      const first = (["name", "email", "message"] as const).find((k) => validationErrors[k]);
+      if (first) formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
 
@@ -171,6 +188,7 @@ export default function ContactForm({
 
   return (
     <form
+      ref={formRef}
       action={FORMSPREE_URL}
       method="POST"
       onSubmit={handleSubmit}
@@ -178,6 +196,15 @@ export default function ContactForm({
     >
       {/* Taal van de pagina, zodat Gijs ziet in welke taal hij kan antwoorden */}
       <input type="hidden" name="taal" value={lang} />
+      {/* Honeypot van Formspree: mensen zien dit veld niet, spamrobots vullen het in */}
+      <input
+        type="text"
+        name="_gotcha"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
 
       {/* Naam */}
       <motion.div
@@ -193,6 +220,7 @@ export default function ContactForm({
           type="text"
           id="contact-name"
           name="name"
+          autoComplete="name"
           required
           minLength={2}
           placeholder={t.namePlaceholder}
@@ -202,7 +230,7 @@ export default function ContactForm({
           className={errors.name ? errorInputClasses : inputClasses}
         />
         {errors.name && (
-          <p id="name-error" className="mt-1 text-sm text-rust" role="alert">
+          <p id="name-error" className="mt-1 text-sm text-rust-text" role="alert">
             {errors.name}
           </p>
         )}
@@ -222,6 +250,7 @@ export default function ContactForm({
           type="email"
           id="contact-email"
           name="email"
+          autoComplete="email"
           required
           placeholder={t.emailPlaceholder}
           aria-required="true"
@@ -230,7 +259,7 @@ export default function ContactForm({
           className={errors.email ? errorInputClasses : inputClasses}
         />
         {errors.email && (
-          <p id="email-error" className="mt-1 text-sm text-rust" role="alert">
+          <p id="email-error" className="mt-1 text-sm text-rust-text" role="alert">
             {errors.email}
           </p>
         )}
@@ -244,12 +273,13 @@ export default function ContactForm({
         className="mb-5"
       >
         <label htmlFor="contact-phone" className={labelClasses}>
-          {t.phone} <span className="text-cream/30">{t.optional}</span>
+          {t.phone} <span className="text-cream/60">{t.optional}</span>
         </label>
         <input
           type="tel"
           id="contact-phone"
           name="phone"
+          autoComplete="tel"
           placeholder={t.phonePlaceholder}
           className={inputClasses}
         />
@@ -267,6 +297,7 @@ export default function ContactForm({
         </label>
         <div className="relative">
           <select
+            ref={subjectRef}
             id="contact-subject"
             name="_subject"
             defaultValue={SUBJECT_VALUES[subjectFromParam(defaultOnderwerp, t.subjects)]}
@@ -307,6 +338,7 @@ export default function ContactForm({
           {t.message} <span className="text-copper">*</span>
         </label>
         <textarea
+          ref={messageRef}
           id="contact-message"
           name="message"
           required
@@ -322,7 +354,7 @@ export default function ContactForm({
         {errors.message && (
           <p
             id="message-error"
-            className="mt-1 text-sm text-rust"
+            className="mt-1 text-sm text-rust-text"
             role="alert"
           >
             {errors.message}

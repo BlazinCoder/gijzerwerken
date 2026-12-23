@@ -30,9 +30,9 @@ const WIDTHS = [480, 800, 1200, 1600];
 const XL_WIDTH = 2400; // extra variant, alleen voor bronnen van 2400 px of breder
 const QUALITY = 82;
 const SOURCE_RE = /\.jpe?g$/i;
-// Niet scannen: de varianten zelf, en lokale foto-back-ups die in .gitignore staan
-// (die bestaan niet in de Cloudflare-build).
-const SKIP_DIRS = new Set([OUT_DIR, path.join(PUBLIC, "images", "portfolio", "originals")]);
+// Niet scannen: de varianten zelf, de deelkaarten (scripts/generate-og-cards.ts), en lokale
+// foto-back-ups die in .gitignore staan (die bestaan niet in de Cloudflare-build).
+const SKIP_DIRS = new Set([OUT_DIR, path.join(PUBLIC, "og"), path.join(PUBLIC, "images", "portfolio", "originals")]);
 const CONCURRENCY = 4;
 
 function walk(dir) {

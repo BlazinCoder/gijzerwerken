@@ -1,8 +1,9 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import ContactForm from "@/components/ui/ContactForm";
+import ResponsivePicture from "@/components/ui/ResponsivePicture";
 import { getDict, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
@@ -87,11 +88,17 @@ const INFO_ITEMS = [
 
 export default function ContactContent({ lang }: { lang: Lang }) {
   const t = getDict(lang).contact;
-  const searchParams = useSearchParams();
+  // De querystring pas in de browser lezen, niet met useSearchParams: dat haalt bij een static export
+  // het hele formulier en het e-mailadres uit de HTML.
   // De parameternamen zijn in beide talen gelijk: /en/contact?onderwerp=Maatwerk&stuk=… werkt ook.
-  const onderwerp = searchParams.get("onderwerp") ?? undefined;
-  const stuk = searchParams.get("stuk");
-  const defaultBericht = stuk ? t.questionAbout(stuk) : undefined;
+  const [prefill, setPrefill] = useState<{ onderwerp?: string; stuk?: string }>({});
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setPrefill({
+      onderwerp: params.get("onderwerp") ?? undefined,
+      stuk: params.get("stuk") ?? undefined,
+    });
+  }, []);
 
   const infoItems = INFO_ITEMS.map((item) => {
     if (item.key === "location") {
@@ -106,8 +113,8 @@ export default function ContactContent({ lang }: { lang: Lang }) {
           <div className="lg:col-span-3">
             <ContactForm
               lang={lang}
-              defaultOnderwerp={onderwerp}
-              defaultBericht={defaultBericht}
+              defaultOnderwerp={prefill.onderwerp}
+              defaultBericht={prefill.stuk ? t.questionAbout(prefill.stuk) : undefined}
             />
           </div>
 
@@ -141,7 +148,7 @@ export default function ContactContent({ lang }: { lang: Lang }) {
                     <>
                       <p className="mt-1 text-cream/80">{item.value}</p>
                       {"sub" in item && item.sub && (
-                        <p className="text-sm text-cream/40">{item.sub}</p>
+                        <p className="text-sm text-cream/60">{item.sub}</p>
                       )}
                     </>
                   )}
@@ -157,11 +164,18 @@ export default function ContactContent({ lang }: { lang: Lang }) {
               transition={{ duration: 0.5, delay: 0.45, ease: APPLE_EASE }}
               className="mt-4 aspect-[4/3] overflow-hidden rounded-lg border border-iron-700/30 bg-iron-800"
             >
-              <img
+              {/* lg: 2/5 van max-w-6xl min de tussenruimte (≤ 448px), daaronder de volle breedte */}
+              <ResponsivePicture
                 src="/images/portfolio/gijs-marktkraam.jpg"
-                alt={t.marketAlt}
-                className="w-full h-full object-cover"
-              />
+                sizes="(min-width: 1024px) 448px, 100vw"
+              >
+                <img
+                  src="/images/portfolio/gijs-marktkraam.jpg"
+                  alt={t.marketAlt}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+              </ResponsivePicture>
             </motion.div>
           </div>
     </div>

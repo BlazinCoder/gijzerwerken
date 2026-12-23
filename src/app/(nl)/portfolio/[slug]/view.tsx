@@ -8,12 +8,28 @@ import PortfolioDetailContent from "./PortfolioDetailContent";
 // Detailpagina van een werk in één taal; gebruikt door app/(nl)/portfolio/[slug]/page.tsx en
 // app/en/portfolio/[slug]/page.tsx. De slug is in beide talen gelijk.
 
-function buildDescription(item: PortfolioItem, lang: Lang): string {
-  if (item.description) {
-    // Alinea-scheidingen ("\n\n") horen niet in een meta-description.
-    const trimmed = item.description.replace(/\s+/g, " ").trim();
-    return trimmed.length > 140 ? `${trimmed.slice(0, 140)}…` : trimmed;
+const MAX_DESCRIPTION = 155;
+
+/**
+ * Omschrijving voor Google en gedeelde links: zoveel hele zinnen als er passen. Is de eerste zin al
+ * te lang (of blijft er heel weinig over), dan tot en met het laatste hele woord, met een beletselteken.
+ */
+function shorten(text: string): string {
+  if (text.length <= MAX_DESCRIPTION) return text;
+  let whole = "";
+  for (const sentence of text.match(/[^.!?]+[.!?]+/g) ?? []) {
+    if ((whole + sentence).trim().length > MAX_DESCRIPTION) break;
+    whole += sentence;
   }
+  if (whole.trim().length >= 70) return whole.trim();
+  const cut = text.slice(0, MAX_DESCRIPTION - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:.—–-]+$/, "")}…`;
+}
+
+function buildDescription(item: PortfolioItem, lang: Lang): string {
+  if (item.metaDescription) return item.metaDescription;
+  // Alinea-scheidingen ("\n\n") horen niet in een meta-description.
+  if (item.description) return shorten(item.description.replace(/\s+/g, " ").trim());
   const dict = getDict(lang);
   return dict.detail.fallbackDescription(item.title, dict.portfolio.categories[item.category]);
 }
@@ -33,7 +49,8 @@ export function detailMetadata(slug: string, lang: Lang): Metadata {
     description: buildDescription(item, lang),
     ogTitle,
     ogDescription: buildDescription(item, lang),
-    ogImage: absoluteImage((item.images && item.images[0]) || item.imageSrc),
+    // Deelkaart van 1200×630 met foto en titel; de build maakt hem (scripts/generate-og-cards.ts)
+    ogImage: absoluteImage(`/og/${item.id}${lang === "nl" ? "" : `-${lang}`}.jpg`),
     ogImageAlt: item.title,
     ogType: "article",
     twitter: true,

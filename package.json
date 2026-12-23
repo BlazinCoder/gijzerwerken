@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "rm -rf .next && node scripts/generate-image-variants.mjs",
+    "predev": "rm -rf .next && node scripts/generate-image-variants.mjs && tsx scripts/generate-og-cards.ts",
     "dev": "next dev",
-    "prebuild": "node scripts/generate-image-variants.mjs",
+    "prebuild": "node scripts/generate-image-variants.mjs && tsx scripts/generate-og-cards.ts",
     "build": "next build",
     "postbuild": "node scripts/postbuild.mjs",
     "images": "node scripts/generate-image-variants.mjs",
+    "og": "tsx scripts/generate-og-cards.ts",
     "start": "next start",
     "lint": "next lint",
     "record-promo": "npx tsx scripts/record-promo.ts"

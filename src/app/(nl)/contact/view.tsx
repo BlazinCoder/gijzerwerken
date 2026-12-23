@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { getDict, type Lang } from "@/i18n";
 import { pageMetadata } from "@/i18n/metadata";
 import ContactContent from "./ContactContent";
@@ -19,23 +18,6 @@ export function contactMetadata(lang: Lang): Metadata {
   });
 }
 
-function ContactFallback() {
-  return (
-    <div className="mt-12 grid grid-cols-1 lg:grid-cols-5 gap-12 lg:gap-16">
-      <div className="lg:col-span-3 space-y-4">
-        <div className="h-10 w-full rounded bg-iron-800 animate-pulse" />
-        <div className="h-10 w-full rounded bg-iron-800 animate-pulse" />
-        <div className="h-32 w-full rounded bg-iron-800 animate-pulse" />
-      </div>
-      <div className="lg:col-span-2 space-y-4">
-        <div className="h-6 w-3/4 rounded bg-iron-800 animate-pulse" />
-        <div className="h-6 w-2/3 rounded bg-iron-800 animate-pulse" />
-        <div className="h-6 w-1/2 rounded bg-iron-800 animate-pulse" />
-      </div>
-    </div>
-  );
-}
-
 export default function ContactView({ lang }: { lang: Lang }) {
   const t = getDict(lang).contact;
 
@@ -52,9 +34,7 @@ export default function ContactView({ lang }: { lang: Lang }) {
               {t.intro}
             </p>
           </div>
-          <Suspense fallback={<ContactFallback />}>
-            <ContactContent lang={lang} />
-          </Suspense>
+          <ContactContent lang={lang} />
         </div>
       </div>
     </>

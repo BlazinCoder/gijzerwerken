@@ -24,6 +24,7 @@ const config: Config = {
         rust: {
           DEFAULT: "#8b3a2a",
           light: "#a54d3c",
+          text: "#d9806a", // leesbaar als tekst op iron-900 en iron-800 (foutmeldingen)
         },
         ember: {
           DEFAULT: "#e8a849",

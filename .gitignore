@@ -48,3 +48,6 @@ next-env.d.ts
 # beeldvarianten (scripts/generate-image-variants.mjs, prebuild/predev)
 /public/varianten/
 /src/data/image-variants.json
+
+# Deelkaarten per werk (prebuild: scripts/generate-og-cards.ts)
+/public/og/
