@@ -29,13 +29,23 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 
 **Kop**
 
-- NL: Bedankt allemaal voor de steun!
-- EN: Thank you all for your support!
+- NL: Bedankt voor alle steun!
+- EN: Thank you for all your support!
 
-**Tekst**
+**Alinea 1**
 
-- NL: Van 4 t/m 7 maart sta ik op Nock Nock Art Fair in Amsterdam. Ik neem een selectie van mijn metalen sculpturen mee en veil daar een ijzeren lint voor KWF Kankerbestrijding. Ik zie je graag daar!
-- EN: From 4 to 7 March I will be at Nock Nock Art Fair in Amsterdam. I am bringing a selection of my metal sculptures and will auction an iron ribbon there for KWF Dutch Cancer Society. I would love to see you there!
+- NL: Van 4 t/m 7 maart sta ik op Nock Nock Art Fair in Amsterdam. Daar laat ik mijn botanische tuin van dit jaar zien.
+- EN: From 4 to 7 March I'll be at Nock Nock Art Fair in Amsterdam, where I'll be showing this year's botanical garden.
+
+**Alinea 2**
+
+- NL: Daarnaast heb ik een groot ijzeren lint gemaakt voor KWF Kankerbestrijding. Iedereen kent wel iemand die met kanker te maken heeft gehad. Het lint heeft verschillende kleuren, die samen staan voor alle vormen van kanker. Zowel het lint als de opbrengst doneer ik aan het KWF.
+- EN: I've also made a large iron ribbon for KWF, the Dutch Cancer Society. Everyone knows someone who has been affected by cancer. The ribbon has different colours, which together stand for all forms of cancer. I'm donating both the ribbon and the proceeds to KWF.
+
+**Alinea 3**
+
+- NL: Kom gerust langs voor een praatje, om de stukken van dichtbij te bekijken of om bij te dragen aan het goede doel. Ik zie je graag daar!
+- EN: Feel free to drop by for a chat, to see the pieces up close or to contribute to the cause. I'd love to see you there!
 
 ## Menu
 

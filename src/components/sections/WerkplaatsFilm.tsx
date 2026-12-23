@@ -11,6 +11,15 @@ const END_POSTER = "/images/video/gijs-film-poster.jpg"; // eindscherm (ook thum
 
 // Het vak telt als "in beeld" zolang minstens een kwart zichtbaar is.
 const IN_VIEW_RATIO = 0.25;
+// De eerste tik op de pagina zet het geluid alleen aan als minstens de helft van het vak zichtbaar is.
+const TAP_SOUND_RATIO = 0.5;
+// Een pauze binnen zoveel seconden film na een start met geluid zonder tik komt van Safari zelf.
+const SAFARI_PAUSE_S = 1;
+// Verder dan dit (px) verschoven: de vinger scrolde, dat is geen tik.
+const TAP_MOVE_PX = 10;
+// De eerste start wacht tot er zo lang niet gescrold is. Bij "terug" staat de pagina eerst even
+// bovenaan en scrolt dan vloeiend naar de oude plek; de film zou daar anders met geluid beginnen.
+const SETTLE_MS = 250;
 // Venster rond een tab-/app-wissel of het verlaten van groot beeld (iOS) waarbinnen een pauze
 // van de browser komt en niet van de bezoeker.
 const BROWSER_PAUSE_MS = 500;
@@ -22,6 +31,37 @@ const BROWSER_PAUSE_MS = 500;
  * end:     de film is afgelopen: eindposter + "Speel opnieuw af".
  */
 type Screen = "pending" | "film" | "start" | "end";
+
+/**
+ * De ene poging om de film vanzelf mét geluid te starten.
+ * none: nog niet gedaan (of afgebroken vóór er beeld was); busy: play() loopt nog; done: beslist.
+ */
+type SoundTry = "none" | "busy" | "done";
+
+// Zette de bezoeker het geluid zelf uit, dan blijft het uit zolang het tabblad open is.
+// sessionStorage en geen variabele: wisselen van taal laadt de hele pagina opnieuw.
+const SOUND_OFF_KEY = "gz-film-geluid-uit";
+
+function readSoundOff(): boolean {
+  try {
+    return window.sessionStorage.getItem(SOUND_OFF_KEY) === "1";
+  } catch {
+    return false; // opslag geblokkeerd: niet onthouden
+  }
+}
+
+function writeSoundOff(off: boolean) {
+  try {
+    if (off) window.sessionStorage.setItem(SOUND_OFF_KEY, "1");
+    else window.sessionStorage.removeItem(SOUND_OFF_KEY);
+  } catch {
+    /* opslag geblokkeerd: niet onthouden */
+  }
+}
+
+function isRefused(err: unknown): boolean {
+  return err instanceof DOMException && err.name === "NotAllowedError";
+}
 
 type WebKitVideo = HTMLVideoElement & {
   webkitDisplayingFullscreen?: boolean;
@@ -38,8 +78,9 @@ const SMALL_BUTTON =
   "absolute z-10 flex h-11 w-11 items-center justify-center rounded-full bg-iron-900/60 text-cream transition-colors hover:bg-iron-900/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-copper-light";
 
 /**
- * Film op /portfolio. Begint vanzelf zonder geluid zodra de pagina laadt; de bezoeker kan pauzeren,
- * het geluid aanzetten en het beeld groot maken. De film herhaalt niet.
+ * Film op /portfolio. Begint vanzelf zodra het vak in beeld is: met geluid als de browser dat
+ * toestaat, anders stil tot de eerste tik op de pagina. De bezoeker kan pauzeren, het geluid
+ * uitzetten en het beeld groot maken. De film herhaalt niet.
  *
  * Bewust zonder Framer Motion, transform of position: fixed (iOS-stacking rond de navbar).
  * De Engelse ondertitels staan vast in het beeld, middenonder: daar staat nooit een knop overheen.
@@ -58,6 +99,7 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
 
   const screenRef = useRef<Screen>("pending");
   const inViewRef = useRef(false);
+  const halfInViewRef = useRef(false);
   const startedRef = useRef(false); // de film heeft ooit gespeeld
   const userPausedRef = useRef(false); // de bezoeker heeft zelf gepauzeerd
   const expectedPauseRef = useRef(false); // de eerstvolgende pauze komt van de observer
@@ -69,6 +111,15 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
   const userPauseAtRef = useRef(0);
   const shownAtRef = useRef(0); // tijdstip waarop het tabblad weer zichtbaar werd
   const fullscreenEndedAtRef = useRef(0); // tijdstip waarop iOS groot beeld verliet
+  const settledRef = useRef(false); // de pagina staat stil: de film mag voor het eerst starten
+  const soundTryRef = useRef<SoundTry>("none");
+  const awaitingTapRef = useRef(false); // stil gestart: de eerste tik zet het geluid aan
+  const autoSoundRef = useRef(false); // het geluid staat aan zonder dat de bezoeker daarom vroeg
+  const soundOffRef = useRef(false); // de bezoeker heeft het geluid zelf uitgezet
+  // De geluidsstand die wij zelf het laatst zetten. Wijkt de video daarvan af, dan deed de bezoeker
+  // het (standaardbediening in groot beeld). Een volumechange van onszelf die later binnenkomt telt
+  // dus nooit als keuze van de bezoeker.
+  const expectedMutedRef = useRef(true);
 
   const setScreen = useCallback((next: Screen) => {
     // Onthoud of de focus in het vak stond: de knop die focus had kan zo verdwijnen.
@@ -86,20 +137,93 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
     target?.focus({ preventScroll: true });
   }, [screen]);
 
+  const setVideoMuted = useCallback((next: boolean) => {
+    const video = videoRef.current;
+    if (!video) return;
+    expectedMutedRef.current = next;
+    video.muted = next;
+    if (!next && video.volume === 0) video.volume = 1;
+  }, []);
+
+  /** De bezoeker koos zelf voor geluid aan of uit: onthouden, en niet meer op de eerste tik wachten. */
+  const rememberSoundChoice = useCallback((off: boolean) => {
+    soundTryRef.current = "done";
+    autoSoundRef.current = false;
+    awaitingTapRef.current = false;
+    soundOffRef.current = off;
+    writeSoundOff(off);
+  }, []);
+
   /**
-   * Vanzelf starten of hervatten. Alleen een echte weigering (NotAllowedError) vóór de eerste
+   * Spelen met de geluidsstand van nu. Alleen een echte weigering (NotAllowedError) vóór de eerste
    * start toont de grote startknop; een AbortError (pauze terwijl de film nog laadt) is geen
    * weigering.
    */
-  const autoPlay = useCallback(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    const attempt = video.play();
-    attempt?.catch((err: unknown) => {
-      const refused = err instanceof DOMException && err.name === "NotAllowedError";
-      if (refused && !startedRef.current && screenRef.current === "pending") setScreen("start");
+  const playAsIs = useCallback(() => {
+    videoRef.current?.play()?.catch((err: unknown) => {
+      if (isRefused(err) && !startedRef.current && screenRef.current === "pending") {
+        setScreen("start");
+      }
     });
   }, [setScreen]);
+
+  /** Stil spelen; de eerste tik zet het geluid aan, tenzij de bezoeker het zelf had uitgezet. */
+  const startSilent = useCallback(() => {
+    soundTryRef.current = "done";
+    autoSoundRef.current = false;
+    awaitingTapRef.current = !soundOffRef.current;
+    setVideoMuted(true);
+    playAsIs();
+  }, [playAsIs, setVideoMuted]);
+
+  /**
+   * Vanzelf starten of hervatten (alleen vanuit sync, dus met het vak in beeld). De eerste keer met
+   * geluid; weigert de browser dat, dan meteen stil. Daarna nooit meer een poging met geluid, zodat
+   * de film bij scrollen niet hapert.
+   */
+  const autoPlay = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || soundTryRef.current === "busy") return;
+    if (soundTryRef.current === "done") {
+      playAsIs();
+      return;
+    }
+    if (soundOffRef.current) {
+      startSilent();
+      return;
+    }
+    soundTryRef.current = "busy";
+    autoSoundRef.current = true;
+    setVideoMuted(false);
+    video.play()?.then(
+      () => {
+        if (soundTryRef.current === "busy") soundTryRef.current = "done";
+      },
+      (err: unknown) => {
+        if (soundTryRef.current !== "busy") return;
+        if (isRefused(err)) startSilent();
+        else soundTryRef.current = "none"; // afgebroken: opnieuw zodra het vak weer in beeld komt
+      }
+    );
+  }, [playAsIs, setVideoMuted, startSilent]);
+
+  // Zet de eerste tik nu het geluid aan? Ook terwijl de poging met geluid nog laadt: op iOS geeft
+  // juist die tik het geluid vrij.
+  const tapGivesSound = useCallback(
+    () => awaitingTapRef.current || soundTryRef.current === "busy",
+    []
+  );
+
+  /** Geluid aan bij de eerste tik. Altijd rechtstreeks in de event-handler aanroepen (iOS). */
+  const soundOnByTap = useCallback(() => {
+    soundTryRef.current = "done";
+    autoSoundRef.current = false;
+    awaitingTapRef.current = false;
+    setVideoMuted(false);
+    videoRef.current?.play()?.catch((err: unknown) => {
+      if (isRefused(err)) startSilent();
+    });
+  }, [setVideoMuted, startSilent]);
 
   /**
    * Houdt afspelen en zichtbaarheid bij elkaar. Zolang de grote startknop of het eindscherm staat,
@@ -112,10 +236,12 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
     if (isFullscreen(video)) return;
 
     if (video.paused) {
+      if (!settledRef.current) return;
       const visible = document.visibilityState === "visible";
       if (!userPausedRef.current && !video.ended && visible && inViewRef.current) autoPlay();
-    } else if (!inViewRef.current && video.muted) {
-      // Uit beeld met het geluid uit: pauzeren. Met geluid aan speelt de film door.
+    } else if (!inViewRef.current && (video.muted || soundTryRef.current === "busy")) {
+      // Uit beeld met het geluid uit: pauzeren. Met geluid aan speelt de film door, behalve als hij
+      // nog laadt: dan zou hij buiten beeld met geluid beginnen.
       expectedPauseRef.current = true;
       video.pause();
     }
@@ -126,7 +252,8 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
     const video = videoRef.current;
     if (!frame || !video) return;
 
-    video.muted = true; // React zet `muted` niet betrouwbaar in de HTML van de static export
+    setVideoMuted(true); // React zet `muted` niet betrouwbaar in de HTML van de static export
+    soundOffRef.current = readSoundOff();
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const saveData =
@@ -135,13 +262,28 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
     if (reducedMotion || saveData) setScreen("start");
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
+      (entries) => {
+        const entry = entries[entries.length - 1]; // de laatste is de stand van nu
         inViewRef.current = entry.isIntersecting && entry.intersectionRatio >= IN_VIEW_RATIO;
+        halfInViewRef.current = entry.isIntersecting && entry.intersectionRatio >= TAP_SOUND_RATIO;
         sync();
       },
-      { threshold: [0, IN_VIEW_RATIO] }
+      { threshold: [0, IN_VIEW_RATIO, TAP_SOUND_RATIO] }
     );
     observer.observe(frame);
+
+    settledRef.current = false;
+    let settleTimer = 0;
+    const waitUntilSettled = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        window.removeEventListener("scroll", waitUntilSettled);
+        settledRef.current = true;
+        sync();
+      }, SETTLE_MS);
+    };
+    window.addEventListener("scroll", waitUntilSettled, { passive: true });
+    waitUntilSettled();
 
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") {
@@ -175,18 +317,57 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
       }
     };
 
+    // De eerste tik ergens op de pagina zet het geluid aan. Naast click ook touchend: iOS geeft op
+    // gewone elementen vaak geen click. Volgt er na touchend toch een click, dan wacht er niets meer.
+    let touchX = 0;
+    let touchY = 0;
+    let fingerMoved = false;
+    const onTouchStart = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      fingerMoved = e.touches.length > 1; // knijpen is geen tik
+      touchX = touch.clientX;
+      touchY = touch.clientY;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (Math.hypot(touch.clientX - touchX, touch.clientY - touchY) > TAP_MOVE_PX) {
+        fingerMoved = true;
+      }
+    };
+    const onFirstTap = (e: Event) => {
+      if (e.type === "touchend" && fingerMoved) return; // dit was scrollen
+      if (!tapGivesSound() || !halfInViewRef.current || video.paused || video.ended) return;
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      // Een link: de bezoeker gaat weg. Het filmvak regelt zijn eigen tikken.
+      if (target.closest("a[href]") || frame.contains(target)) return;
+      soundOnByTap();
+    };
+
+    // In de capture-fase: dan houdt geen stopPropagation op de pagina de tik tegen.
+    const passive = { capture: true, passive: true };
+    document.addEventListener("touchstart", onTouchStart, passive);
+    document.addEventListener("touchmove", onTouchMove, passive);
+    document.addEventListener("touchend", onFirstTap, passive);
+    document.addEventListener("click", onFirstTap, true);
     document.addEventListener("visibilitychange", onVisibilityChange);
     document.addEventListener("fullscreenchange", onFullscreenChange);
     video.addEventListener("webkitbeginfullscreen", onFullscreenChange);
     video.addEventListener("webkitendfullscreen", onWebkitEndFullscreen);
     return () => {
       observer.disconnect();
+      window.clearTimeout(settleTimer);
+      window.removeEventListener("scroll", waitUntilSettled);
+      document.removeEventListener("touchstart", onTouchStart, true);
+      document.removeEventListener("touchmove", onTouchMove, true);
+      document.removeEventListener("touchend", onFirstTap, true);
+      document.removeEventListener("click", onFirstTap, true);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       document.removeEventListener("fullscreenchange", onFullscreenChange);
       video.removeEventListener("webkitbeginfullscreen", onFullscreenChange);
       video.removeEventListener("webkitendfullscreen", onWebkitEndFullscreen);
     };
-  }, [setScreen, sync]);
+  }, [setScreen, setVideoMuted, soundOnByTap, sync, tapGivesSound]);
 
   // ── Video-events: de knoppen volgen altijd de echte toestand van de video ──────────────────
 
@@ -215,6 +396,17 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
       return;
     }
     if (video.ended) return; // einde van de film
+    if (
+      autoSoundRef.current &&
+      !video.muted &&
+      document.visibilityState === "visible" &&
+      (soundTryRef.current === "busy" || video.currentTime < SAFARI_PAUSE_S)
+    ) {
+      // Safari kan play() met geluid eerst toestaan en de film tijdens het laden of vlak na de start
+      // zelf pauzeren. Een latere pauze (mediatoets) is van de bezoeker.
+      startSilent();
+      return;
+    }
 
     const now = Date.now();
     const tabSwitch =
@@ -238,7 +430,12 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
   const onVolumeChange = () => {
     const video = videoRef.current;
     if (!video) return;
-    setMuted(video.muted || video.volume === 0);
+    const nowMuted = video.muted || video.volume === 0;
+    setMuted(nowMuted);
+    if (nowMuted !== expectedMutedRef.current) {
+      expectedMutedRef.current = nowMuted;
+      rememberSoundChoice(nowMuted); // de bezoeker, via de standaardbediening in groot beeld
+    }
     sync(); // geluid uit terwijl het vak (bijna) uit beeld is: dan alsnog pauzeren
   };
 
@@ -259,6 +456,8 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      soundTryRef.current = "done";
+      autoSoundRef.current = false;
       userPausedRef.current = false;
       video.play()?.catch(() => {});
     } else {
@@ -273,6 +472,16 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
   const onVideoClick = () => {
     if (isFullscreen(videoRef.current)) return;
     if (screenRef.current === "start" || screenRef.current === "end") return;
+    // De eerste tik op een stil gestarte film zet het geluid aan in plaats van te pauzeren.
+    if (tapGivesSound() && !videoRef.current?.paused) {
+      soundOnByTap();
+      return;
+    }
+    // Een tik op de poster voordat de film vanzelf begon: meteen starten met geluid.
+    if (screenRef.current === "pending" && !soundOffRef.current) {
+      playWithSound(false);
+      return;
+    }
     togglePlay();
   };
 
@@ -287,19 +496,31 @@ export default function WerkplaatsFilm({ lang }: { lang: Lang }) {
         /* nog geen metadata: de film begint toch al vooraan */
       }
     }
-    video.muted = false;
-    if (video.volume === 0) video.volume = 1;
+    rememberSoundChoice(false);
+    setVideoMuted(false);
     userPausedRef.current = false;
     if (video.paused) video.play()?.catch(() => {});
   };
 
   const soundOff = () => {
-    if (videoRef.current) videoRef.current.muted = true;
+    rememberSoundChoice(true);
+    setVideoMuted(true);
   };
 
   const enterFullscreen = () => {
     const video = videoRef.current;
     if (!video) return;
+    // De eerste tik: ook geluid aan. Vóór het groot maken, want dat verbruikt het gebaar. Staat de
+    // film op pauze, dan blijft hij op pauze.
+    if (tapGivesSound()) {
+      if (video.paused) {
+        awaitingTapRef.current = false;
+        setVideoMuted(false);
+      } else {
+        soundOnByTap();
+      }
+    }
+    autoSoundRef.current = false; // een pauze in groot beeld is van de bezoeker
     const webkit = () => {
       try {
         video.webkitEnterFullscreen?.(); // iPhone: alleen de video zelf kan groot

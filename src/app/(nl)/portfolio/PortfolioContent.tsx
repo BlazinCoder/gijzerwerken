@@ -220,7 +220,7 @@ export default function PortfolioContent({ lang }: { lang: Lang }) {
         </motion.p>
       </div>
 
-      {/* Filmvak: de film start vanzelf zonder geluid */}
+      {/* Filmvak: de film start vanzelf, met geluid als de browser dat toestaat */}
       <WerkplaatsFilm lang={lang} />
 
       {/* Bericht van Gijs (verdwijnt vanzelf, zie data/announcement.ts) */}

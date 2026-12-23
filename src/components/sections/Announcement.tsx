@@ -11,7 +11,7 @@ import type { Lang } from "@/i18n";
  */
 export default function Announcement({ lang }: { lang: Lang }) {
   const [expired, setExpired] = useState(false);
-  const { heading, text } = announcement[lang];
+  const { heading, paragraphs } = announcement[lang];
 
   useEffect(() => {
     // Ongeldige datum → NaN → nooit verlopen: het blok blijft dan gewoon staan.
@@ -25,16 +25,18 @@ export default function Announcement({ lang }: { lang: Lang }) {
       aria-labelledby="bericht-van-gijs"
       className="mx-auto mb-2 max-w-7xl pt-8 md:mb-4 md:pt-10"
     >
-      <div className="grid grid-cols-1 gap-3 border-y border-copper/[0.32] py-7 md:grid-cols-2 md:items-center md:gap-8 md:py-9">
+      <div className="grid grid-cols-1 gap-3 border-y border-copper/[0.32] py-7 md:grid-cols-2 md:items-start md:gap-8 md:py-9">
         <h2
           id="bericht-van-gijs"
           className="font-playfair text-[28px] leading-tight text-cream [text-wrap:balance] md:text-[34px]"
         >
           {heading}
         </h2>
-        <p className="font-inter text-[17px] leading-[1.65] text-cream/80">
-          {text}
-        </p>
+        <div className="space-y-[14px] font-inter text-[17px] leading-[1.65] text-cream/80">
+          {paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
       </div>
     </section>
   );
