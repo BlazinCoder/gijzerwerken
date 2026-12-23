@@ -52,6 +52,16 @@ export function imageAspect(src: string): number | undefined {
   return typeof r === "number" && r > 0 ? r : undefined;
 }
 
+/**
+ * `width`/`height` voor de img, zodat de browser de ruimte al reserveert vóór de foto er is en de
+ * pagina niet verspringt. Alleen de verhouding telt: de maat komt uit de CSS. Gebruik dit dus alleen
+ * op een img waarvan de CSS de breedte bepaalt (w-full).
+ */
+export function imageSize(src: string): { width?: number; height?: number } {
+  const r = imageAspect(src);
+  return r ? { width: 1200, height: Math.round(1200 / r) } : {};
+}
+
 /** De grootste WebP, of undefined als de JPG zelf de grootste/beste is. */
 export function largestWebp(src: string): string | undefined {
   const entry = MANIFEST[src];

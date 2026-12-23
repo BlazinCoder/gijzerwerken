@@ -7,7 +7,8 @@ import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePictur
 interface ParallaxImageProps {
   gradient: string;
   imageSrc?: string;
-  aspectRatio?: string;
+  /** Breedte/hoogte van het vak, bv. 4 / 3 of 4 / 5 */
+  aspect?: number;
   alt?: string;
   className?: string;
 }
@@ -15,7 +16,7 @@ interface ParallaxImageProps {
 export default function ParallaxImage({
   gradient,
   imageSrc,
-  aspectRatio = "aspect-[4/3]",
+  aspect = 4 / 3,
   alt = "",
   className = "",
 }: ParallaxImageProps) {
@@ -29,9 +30,9 @@ export default function ParallaxImage({
 
   const y = useTransform(scrollYProgress, [0, 1], [15, -15]);
 
-  // Werkplaats-raster op /over: 2/4 kolommen in max-w-6xl (md-cel ≤ 264px), 4:3-vak, scale 1.1,
-  // object-cover → een foto smaller dan 4:3 is breedtegebonden, een bredere heeft r / (4/3) × zoveel nodig.
-  const f = 1.1 * Math.max(1, (imageSrc ? imageAspect(imageSrc) ?? 4 / 3 : 4 / 3) / (4 / 3));
+  // Werkplaats-raster op /over: 2/4 kolommen in max-w-6xl (md-cel ≤ 264px), scale 1.1,
+  // object-cover → een foto smaller dan het vak is breedtegebonden, een bredere heeft r / aspect × zoveel nodig.
+  const f = 1.1 * Math.max(1, (imageSrc ? imageAspect(imageSrc) ?? aspect : aspect) / aspect);
   const sizes = `(min-width: 768px) ${Math.ceil(264 * f)}px, ${Math.ceil(50 * f)}vw`;
 
   useEffect(() => {
@@ -52,7 +53,8 @@ export default function ParallaxImage({
   return (
     <div
       ref={ref}
-      className={`overflow-hidden rounded-lg ${aspectRatio} ${className}`}
+      style={{ aspectRatio: aspect }}
+      className={`overflow-hidden rounded-lg ${className}`}
     >
       <motion.div
         style={enableParallax ? { y } : undefined}
@@ -63,6 +65,7 @@ export default function ParallaxImage({
             <img
               src={imageSrc}
               alt={alt}
+              loading="lazy"
               className="w-full h-full object-cover"
             />
           </ResponsivePicture>

@@ -1,20 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import SectionHeader from "@/components/ui/SectionHeader";
 import AnimatedCounter from "@/components/ui/AnimatedCounter";
 import ParallaxImage from "@/components/ui/ParallaxImage";
 import ResponsivePicture, { imageAspect, webpSrcSet } from "@/components/ui/ResponsivePicture";
-import { getDict, type Lang } from "@/i18n";
+import { getDict, localePath, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
 // De alt-teksten staan in de woordenlijst (about.workshopAlts), in dezelfde volgorde.
 const WORKSHOP_IMAGES = [
-  "/images/portfolio/roos-moederdag.jpg",
-  "/images/portfolio/smoker.jpg",
-  "/images/portfolio/eettafel.jpg",
-  "/images/portfolio/waratah.jpg",
+  "/images/proces/blauwe-waterlelies/stap-3.jpg",
+  "/images/proces/blauwe-waterlelies/stap-4.jpg",
+  "/images/proces/blauwe-waterlelies/stap-5.jpg",
+  "/images/proces/tulp/tulp-09.jpg",
 ] as const;
 
 // Hero: Gijs in de werkplaats. Liggend (2400×1350) vanaf md, staande uitsnede (1200×1500) op mobiel.
@@ -148,9 +149,23 @@ export default function OverContent({ lang }: { lang: Lang }) {
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.6, delay: i * 0.1, ease: APPLE_EASE }}
               >
-                <ParallaxImage imageSrc={src} alt={t.workshopAlts[i]} gradient="from-iron-700 via-iron-800 to-copper-dark" />
+                <ParallaxImage
+                  imageSrc={src}
+                  alt={t.workshopAlts[i]}
+                  aspect={4 / 5}
+                  gradient="from-iron-700 via-iron-800 to-copper-dark"
+                />
               </motion.div>
             ))}
+          </div>
+          <div className="mt-8 text-center">
+            <Link
+              href={localePath(lang, "/proces")}
+              className="inline-flex items-center gap-2 py-3 text-sm tracking-widest uppercase text-copper hover:text-copper-light transition-colors"
+            >
+              {t.seeProcess}
+              <span aria-hidden="true">&rarr;</span>
+            </Link>
           </div>
         </div>
       </section>
@@ -176,7 +191,15 @@ export default function OverContent({ lang }: { lang: Lang }) {
                 ) : "display" in fact ? (
                   <span>{fact.display}</span>
                 ) : (
-                  <span>♻</span>
+                  // Eigen icoon in plaats van het teken ♻: dat wordt op sommige apparaten een emoji
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    className="mx-auto h-10 w-10 md:h-12 md:w-12"
+                  >
+                    <path d="M21.82,15.42L19.32,19.75C18.83,20.61 17.92,21.06 17,21H15V23L12.5,18.5L15,14V16H17.82L15.6,12.15L19.93,9.65L21.73,12.77C22.25,13.54 22.32,14.57 21.82,15.42M9.21,3.06H14.21C15.19,3.06 16.04,3.63 16.45,4.45L17.45,6.19L19.18,5.19L16.54,9.6L11.39,9.69L13.12,8.69L11.71,6.24L9.5,10.09L5.16,7.59L6.96,4.47C7.37,3.64 8.22,3.06 9.21,3.06M5.05,19.76L2.55,15.43C2.06,14.58 2.13,13.56 2.64,12.79L3.64,11.06L1.91,10.06L7.05,10.14L9.7,14.56L7.97,13.56L6.56,16H11V21H7.4C6.47,21.07 5.55,20.61 5.05,19.76Z" />
+                  </svg>
                 )}
               </div>
               <p className="text-sm tracking-widest uppercase text-cream/50 mt-2">

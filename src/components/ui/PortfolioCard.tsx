@@ -4,7 +4,7 @@ import { useRef, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { PortfolioItem, Category } from "@/data/portfolio";
-import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
+import ResponsivePicture, { imageAspect, imageSize } from "@/components/ui/ResponsivePicture";
 import { getDict, localePath, type Lang } from "@/i18n";
 
 const CATEGORY_GRADIENTS: Record<Category, string> = {
@@ -73,29 +73,19 @@ export default function PortfolioCard({
     ? "transition-[transform,filter] duration-700 ease-out group-hover:scale-[1.01] group-hover:brightness-110"
     : "transition-transform duration-500 ease-out group-hover:scale-[1.05]";
 
+  // Donker onderaan, waar de titel staat
   const overlayGradientClasses = isLarge
-    ? "from-iron-900/0 via-iron-900/20 to-iron-900/70"
-    : "from-iron-900/0 to-iron-900/60";
+    ? "from-iron-900/80 via-iron-900/20 to-iron-900/0"
+    : "from-iron-900/80 to-iron-900/0";
 
   const featuredRingClasses = item.featured
     ? "ring-1 ring-copper/20 hover:ring-copper/40 transition-shadow duration-500"
     : "";
 
-  const handlePreviewClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onClick?.();
-  };
-
-  const cardInner = (
-    <div
-      ref={cardRef}
-      onClick={linkToDetail ? undefined : onClick}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className={`group relative h-full ${linkToDetail ? "" : "cursor-pointer"} overflow-hidden rounded-lg transition-transform duration-300 ease-out ${featuredRingClasses}`}
-      style={{ transformStyle: "preserve-3d" }}
-    >
+  // Alles wat bij de link hoort; de knop voor de lightbox staat er als broertje naast
+  // (een knop in een link is ongeldige HTML).
+  const cardFace = (
+    <>
       {/* Image with gradient fallback */}
       {imgError ? (
         <div
@@ -110,6 +100,7 @@ export default function PortfolioCard({
             src={item.imageSrc}
             alt={item.title}
             loading="lazy"
+            {...imageSize(item.imageSrc)}
             className={`h-full w-full object-cover ${imageHoverClasses}`}
             style={item.cardPosition ? { objectPosition: item.cardPosition } : undefined}
             onError={() => setImgError(true)}
@@ -138,50 +129,30 @@ export default function PortfolioCard({
         </div>
       )}
 
-      {/* Preview (lightbox) button */}
-      {showPreviewButton && onClick && (
-        <button
-          type="button"
-          onClick={handlePreviewClick}
-          aria-label={t.viewLarge(item.title)}
-          className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-iron-900/70 text-cream opacity-0 backdrop-blur-sm transition-all hover:bg-copper hover:text-iron-900 group-hover:opacity-100 focus:opacity-100"
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </button>
-      )}
-
-      {/* Hover overlay */}
-      <div className={`absolute inset-0 flex flex-col justify-end bg-gradient-to-t ${overlayGradientClasses} opacity-0 transition-opacity duration-300 group-hover:opacity-100`}>
+      {/* Titel over de foto: met een muis bij hover (en bij toetsenbordfocus), op een touchscreen
+          altijd, want daar bestaat hover niet en zou niemand zien hoe een werk heet. */}
+      <div
+        className={`absolute inset-0 flex flex-col justify-end bg-gradient-to-t ${overlayGradientClasses} opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-has-[a:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:from-iron-900/85 [@media(hover:none)]:via-iron-900/0 [@media(hover:none)]:to-iron-900/0`}
+      >
         {/* Amber glow */}
         <div
-          className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 [@media(hover:none)]:hidden"
           style={{
             boxShadow: "inset 0 0 60px rgba(245, 201, 107, 0.08)",
           }}
         />
 
         {/* Text content */}
-        <div className="relative p-5">
-          <h3 className="font-playfair text-xl text-cream">{item.title}</h3>
-          <p className="mt-1 text-xs tracking-widest uppercase text-cream/50">
+        <div className="relative p-5 [@media(hover:none)]:p-3">
+          <h3 className="font-playfair text-xl leading-snug text-cream [@media(hover:none)]:text-base [@media(hover:none)]:leading-tight">
+            {item.title}
+          </h3>
+          <p className="mt-1 text-xs tracking-widest uppercase text-cream/70 [@media(hover:none)]:hidden">
             {item.material}
           </p>
         </div>
       </div>
-    </div>
+    </>
   );
 
   return (
@@ -194,13 +165,51 @@ export default function PortfolioCard({
       transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
       className="h-full"
     >
-      {linkToDetail ? (
-        <Link href={localePath(lang, `/portfolio/${item.id}`)} className="block h-full">
-          {cardInner}
-        </Link>
-      ) : (
-        cardInner
-      )}
+      <div
+        ref={cardRef}
+        onClick={linkToDetail ? undefined : onClick}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        className={`group relative h-full ${linkToDetail ? "" : "cursor-pointer"} overflow-hidden rounded-lg transition-transform duration-300 ease-out ${featuredRingClasses}`}
+        style={{ transformStyle: "preserve-3d" }}
+      >
+        {linkToDetail ? (
+          <Link
+            href={localePath(lang, `/portfolio/${item.id}`)}
+            className="block h-full rounded-lg focus-visible:outline-offset-[-3px]"
+          >
+            {cardFace}
+          </Link>
+        ) : (
+          cardFace
+        )}
+
+        {/* Knop voor de lightbox: alleen met een muis. Op touch was hij onzichtbaar maar wel aan te
+            tikken, en opende een tik in de hoek onverwacht de lightbox. */}
+        {showPreviewButton && onClick && (
+          <button
+            type="button"
+            onClick={onClick}
+            aria-label={t.viewLarge(item.title)}
+            className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-iron-900/70 text-cream opacity-0 backdrop-blur-sm transition-all hover:bg-copper hover:text-iron-900 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:hidden"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        )}
+      </div>
     </motion.div>
   );
 }

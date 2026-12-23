@@ -13,7 +13,7 @@ import PortfolioCard from "@/components/ui/PortfolioCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import MaakProces from "@/components/sections/MaakProces";
 import Loupe from "@/components/ui/Loupe";
-import ResponsivePicture from "@/components/ui/ResponsivePicture";
+import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -23,16 +23,18 @@ interface PortfolioDetailContentProps {
   lang: Lang;
 }
 
+/**
+ * "Meer werk": de lijst vanaf het huidige werk verder en aan het einde weer vooraan, zodat elke
+ * pagina andere werken toont en elk werk ergens terugkomt. Volgorde: zelfde categorie en nog te
+ * koop, zelfde categorie en verkocht, dan de rest. Vast bij de build (geen willekeur).
+ */
 function pickRelated(current: PortfolioItem, lang: Lang, max = 3): PortfolioItem[] {
-  const portfolioItems = getPortfolioItems(lang);
-  const sameCategory = portfolioItems.filter(
-    (i) => i.id !== current.id && i.category === current.category,
-  );
-  if (sameCategory.length >= max) return sameCategory.slice(0, max);
-  const others = portfolioItems.filter(
-    (i) => i.id !== current.id && i.category !== current.category,
-  );
-  return [...sameCategory, ...others].slice(0, max);
+  const all = getPortfolioItems(lang);
+  const at = all.findIndex((i) => i.id === current.id);
+  const next = [...all.slice(at + 1), ...all.slice(0, at)];
+  const rank = (i: PortfolioItem) =>
+    (i.category === current.category ? 0 : 2) + (i.isSold ? 1 : 0);
+  return [0, 1, 2, 3].flatMap((r) => next.filter((i) => rank(i) === r)).slice(0, max);
 }
 
 export default function PortfolioDetailContent({ item, lang }: PortfolioDetailContentProps) {
@@ -69,15 +71,20 @@ export default function PortfolioDetailContent({ item, lang }: PortfolioDetailCo
     return () => window.removeEventListener("keydown", handleKey);
   }, [handleKey]);
 
-  // De parameternamen en "Maatwerk" zijn in beide talen gelijk (zie ContactForm); `stuk` is de titel in de taal van de pagina.
-  const contactHref = `${localePath(lang, "/contact")}?onderwerp=Maatwerk&stuk=${encodeURIComponent(item.title)}`;
+  // De parameternamen en de onderwerpen zijn in beide talen gelijk (zie ContactForm); `stuk` is de
+  // titel in de taal van de pagina. Verkocht = vraag om iets op maat, anders een vraag over dit werk.
+  const contactHref = `${localePath(lang, "/contact")}?onderwerp=${item.isSold ? "Maatwerk" : "Kunstwerk"}&stuk=${encodeURIComponent(item.title)}`;
+
+  // Het kader volgt de foto (geen lege balken naast een staande foto): hooguit 70% van de
+  // schermhoogte hoog en nooit breder dan de kolom. De ruimte staat vast vóór de foto er is.
+  const photoAspect = imageAspect(images[activeIdx]);
 
   return (
-    <main className="min-h-screen bg-iron-900 px-4 page-top pb-24 md:pb-32">
+    <div className="min-h-screen bg-iron-900 px-4 page-top pb-24 md:pb-32">
       <div className="mx-auto max-w-6xl">
         <Link
           href={localePath(lang, "/portfolio")}
-          className="inline-flex items-center text-sm uppercase tracking-widest text-copper hover:text-copper-light transition-colors"
+          className="-my-3 inline-flex items-center py-3 text-sm uppercase tracking-widest text-copper hover:text-copper-light transition-colors"
         >
           {t.back}
         </Link>
@@ -95,6 +102,7 @@ export default function PortfolioDetailContent({ item, lang }: PortfolioDetailCo
               disabled={imgError}
               lang={lang}
               className="rounded-lg ring-1 ring-iron-700 bg-iron-800"
+              style={photoAspect ? { width: `min(100%, calc(70vh * ${photoAspect}))` } : undefined}
             >
               <AnimatePresence mode="wait">
                 {imgError ? (
@@ -116,6 +124,7 @@ export default function PortfolioDetailContent({ item, lang }: PortfolioDetailCo
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.2 }}
+                      style={{ aspectRatio: imageAspect(images[activeIdx]) }}
                       className="mx-auto max-h-[70vh] w-full object-contain"
                       onError={() => setImgError(true)}
                     />
@@ -235,6 +244,14 @@ export default function PortfolioDetailContent({ item, lang }: PortfolioDetailCo
                   <p className="text-sm md:text-base text-cream/70">
                     {item.auction.status}
                   </p>
+                  {!item.auction.url && (
+                    <Link
+                      href={contactHref}
+                      className="mt-4 inline-flex items-center rounded-lg bg-copper px-6 py-3 font-semibold text-iron-900 transition-colors hover:bg-copper-light"
+                    >
+                      {t.auctionCta(item.title)}
+                    </Link>
+                  )}
                   {item.auction.url && (
                     <a
                       href={item.auction.url}
@@ -291,6 +308,6 @@ export default function PortfolioDetailContent({ item, lang }: PortfolioDetailCo
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }

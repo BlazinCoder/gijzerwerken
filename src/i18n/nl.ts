@@ -35,11 +35,12 @@ export const nl = {
     businessDescription:
       "Upcycled metaalkunst, sculpturen, metalen bloemen en maatwerk meubels door Gijs Gonlag",
     logoAlt: "Gijzerwerken - Upcycled Metaalkunst Logo",
+    skipToContent: "Naar de inhoud",
   },
   nav: {
     portfolio: "Portfolio",
     about: "Over Gijs",
-    process: "Het Proces",
+    process: "Het proces",
     contact: "Contact",
     openMenu: "Menu openen",
     closeMenu: "Menu sluiten",
@@ -103,6 +104,8 @@ export const nl = {
     photoCount: (i: number, n: number) => `Foto ${i} / ${n}`,
     prevWork: "Vorig werk",
     nextWork: "Volgend werk",
+    viewWork: "Bekijk dit werk",
+    dialog: (title: string) => `Foto's van ${title}`,
   },
   loupe: {
     label: "Vergrootglas",
@@ -117,6 +120,7 @@ export const nl = {
     soldText: "Dit werk is verkocht — maar Gijs maakt graag een vergelijkbaar stuk op maat.",
     soldCta: "Informeer naar de mogelijkheden →",
     cta: "Interesse? Neem contact op →",
+    auctionCta: (title: string) => `Vraag over ${title}? Neem contact op →`,
     moreWork: "Meer werk",
     makingProcess: "Het maakproces",
     stepPhotoAlt: (caption: string, i: number) => `${caption} — foto ${i}`,
@@ -134,7 +138,7 @@ export const nl = {
     heroAlt:
       "Gijs Gonlag lacht in zijn werkplaats, met achter hem het stalen lint, koperen waterlelies en metalen tulpen",
     role: "Metaalkunstenaar — Schiedam",
-    storyHeading: "Het Verhaal",
+    storyHeading: "Het verhaal",
     story: tuple(
       "Ik maak bloemen en planten van gerecycled metaal. Met mijn werk wil ik laten zien dat je van oud metaal de meest kwetsbare vormen uit de natuur kunt maken. Metaal en natuur zijn twee werelden die normaal ver uit elkaar liggen. Met de juiste bewerking en veel geduld breng ik ze samen. Juist die uitdaging vind ik het mooiste aan mijn werk.",
       "Ik ben altijd met mijn handen bezig geweest. In mijn vrije tijd maakte ik meubels van staal en hout. In 2024 zegde ik mijn baan op en ging ik op reis door Australië en Nieuw-Zeeland. Daar maakte ik mijn eerste bloemen van metaal, en ik kwam terug met een passie.",
@@ -144,45 +148,56 @@ export const nl = {
     beganHeading: "Waar het begon",
     beganText:
       "Op de markt, tussen mijn houten meubels en dieren van oud metaal. Een van de beginpunten van Gijzerwerken.",
-    workshopHeading: "De Werkplaats",
-    workshopAlts: tuple("Cortenstaal roos", "Handgemaakte smoker", "Industriële eettafel", "Waratah bloem"),
+    workshopHeading: "De werkplaats",
+    workshopAlts: tuple(
+      "Gijs haalt een plaat koper door de wals",
+      "Gijs knipt een blad uit een plaat koper",
+      "Gijs werkt aan een koperen blad op de lastafel",
+      "Een metalen tulp op de werkbank, met gereedschap aan de wand",
+    ),
+    seeProcess: "Bekijk het proces",
     factActiveSince: "Actief sinds",
     factHandmade: "Handgemaakt",
-    factRecycled: "Gerecycled Materiaal",
+    factRecycled: "Gerecycled materiaal",
     instagram: "Volg het proces op Instagram",
   },
   process: {
-    metaTitle: "Het Proces",
+    metaTitle: "Het proces",
     metaDescription:
       "Ontdek hoe Gijzerwerken werkt: van inspiratie en materiaal verzamelen tot smeden, lassen en het eindresultaat. Elk stuk is uniek handgemaakt.",
-    ogTitle: "Het Proces | Gijzerwerken",
+    ogTitle: "Het proces | Gijzerwerken",
     ogDescription: "Van rauw materiaal tot kunstwerk — het ambachtelijke proces achter Gijzerwerken.",
     ogImageAlt: "Het ambachtelijke proces van Gijzerwerken",
-    heading: "Het Proces",
+    heading: "Het proces",
     intro: "Van rauw materiaal tot kunstwerk — elke stap met de hand",
     steps: tuple(
       {
-        title: "Inspiratie & Ontwerp",
+        title: "Inspiratie & ontwerp",
+        imageAlt: "Een echte paua-schelp uit Nieuw-Zeeland, de inspiratie voor een sculptuur",
         description:
           "Elk project begint met een idee — soms van een klant, soms van een toevallige vondst op de sloop. Gijs schetst het ontwerp op papier, bepaalt de verhoudingen en kiest welke materialen het verhaal het beste vertellen.",
       },
       {
-        title: "Materiaal Verzamelen",
+        title: "Materiaal verzamelen",
+        imageAlt: "De roodkoperen ketel uit een afgedankte boiler, met Gijs ernaast",
         description:
           "Op zoek naar het juiste materiaal bezoekt Gijs sloopterreinen, recyclingbedrijven en oude fabrieken. Elk stuk metaal heeft een eigen karakter — roestpatronen, buigingen en texturen die het verhaal van het kunstwerk vormen.",
       },
       {
-        title: "Vormen & Lassen",
+        title: "Vormen & lassen",
+        imageAlt: "Gijs slijpt een oude boiler open terwijl de vonken eraf vliegen",
         description:
           "Met slijptol, pers en lasapparaat worden de losse onderdelen samengevoegd tot een geheel. Dit is waar het echte vakwerk zit: millimeter voor millimeter wordt het ontwerp werkelijkheid. Elke las wordt met de hand gezet.",
       },
       {
-        title: "Afwerking & Patina",
+        title: "Afwerking & patina",
+        imageAlt: "Kleuren die met de vlam in het RVS van de Paua zijn gebrand",
         description:
           "Na het vormen volgt de afwerking. Sommige stukken worden gepolijst voor een strak resultaat, andere worden bewust ruw gelaten of behandeld met een patina. De afwerking bepaalt het karakter — industrieel, elegant of verweerd.",
       },
       {
-        title: "Het Eindresultaat",
+        title: "Het eindresultaat",
+        imageAlt: "Musa Basjoo: een koperen bananenplant in een oude melkbus",
         description:
           "Na dagen of weken werk staat het kunstwerk er. Klaar om een plek te krijgen in een huis, tuin of openbare ruimte. Elk stuk is uniek, volledig met de hand gemaakt, en vertelt het verhaal van het materiaal waaruit het is geboren.",
       },
@@ -216,7 +231,7 @@ export const nl = {
       subject: "Onderwerp",
       // Sleutels = de vaste Nederlandse onderwerpen die Gijs in zijn mail ziet (zie ContactForm).
       subjects: {
-        maatwerk: "Maatwerk aanvraag",
+        maatwerk: "Maatwerkaanvraag",
         kunstwerk: "Vraag over een kunstwerk",
         samenwerking: "Samenwerking",
         overig: "Overig",
@@ -235,6 +250,7 @@ export const nl = {
     },
   },
   notFound: {
+    metaTitle: "Pagina niet gevonden",
     heading: "Deze pagina is nog in de smederij",
     text: "Het lijkt erop dat deze pagina niet bestaat — of nog gesmeed moet worden.",
     back: "Terug naar de werkplaats",

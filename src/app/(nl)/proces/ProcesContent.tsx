@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef } from "react";
-import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import ResponsivePicture from "@/components/ui/ResponsivePicture";
-import { getDict, localePath, type Lang } from "@/i18n";
+import IdeaCta from "@/components/sections/IdeaCta";
+import { getDict, type Lang } from "@/i18n";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
@@ -12,37 +12,18 @@ interface ProcessStep {
   number: string;
   title: string;
   description: string;
-  gradient: string;
-  imageSrc?: string;
+  imageAlt: string;
+  imageSrc: string;
 }
 
-// Beeld en nummer per stap; titel en tekst staan in de woordenlijst (process.steps), in dezelfde volgorde.
+// Beeld en nummer per stap; titel, tekst en alt staan in de woordenlijst (process.steps), in
+// dezelfde volgorde. Echte foto's uit de werkplaats: elke foto laat zien wat de stap vertelt.
 const STEP_VISUALS = [
-  {
-    number: "01",
-    gradient: "from-iron-700 via-iron-800 to-copper-dark",
-    imageSrc: "/images/portfolio/roos-moederdag.jpg",
-  },
-  {
-    number: "02",
-    gradient: "from-copper-dark via-iron-700 to-iron-800",
-    imageSrc: "/images/portfolio/honda-zwaan.jpg",
-  },
-  {
-    number: "03",
-    gradient: "from-iron-800 via-iron-700 to-iron-600",
-    imageSrc: "/images/portfolio/smoker.jpg",
-  },
-  {
-    number: "04",
-    gradient: "from-rust via-copper-dark to-iron-800",
-    imageSrc: "/images/portfolio/zonnebloem.jpg",
-  },
-  {
-    number: "05",
-    gradient: "from-copper-dark via-iron-800 to-iron-700",
-    imageSrc: "/images/portfolio/tulpenboeket.jpg",
-  },
+  { number: "01", imageSrc: "/images/proces/paua/stap-1.jpg" },
+  { number: "02", imageSrc: "/images/proces/blauwe-waterlelies/stap-2.jpg" },
+  { number: "03", imageSrc: "/images/proces/blauwe-waterlelies/stap-1.jpg" },
+  { number: "04", imageSrc: "/images/proces/paua/stap-5.jpg" },
+  { number: "05", imageSrc: "/images/portfolio/musa-basjoo/musa-basjoo.jpg" },
 ] as const;
 
 function TimelineStep({
@@ -55,15 +36,18 @@ function TimelineStep({
   const isEven = index % 2 === 0;
 
   return (
-    <div className="relative pb-16 last:pb-0">
-      {/* Dot — mobiel links, desktop midden */}
-      <motion.div
-        initial={{ backgroundColor: "#2a2a2a", scale: 0.5 }}
-        whileInView={{ backgroundColor: "#c47a2a", scale: 1 }}
-        viewport={{ once: true, amount: 0.5 }}
-        transition={{ duration: 0.4, ease: APPLE_EASE }}
-        className="absolute left-4 md:left-1/2 -translate-x-1/2 top-0 w-4 h-4 rounded-full border-2 border-iron-900 z-10"
-      />
+    <div className="relative mb-16 last:mb-0 md:mb-20">
+      {/* Bolletje: mobiel links bovenaan, desktop midden naast de foto. De plaats zit op de buitenste
+          div: Framer zet voor `scale` een inline transform en zou de translate overschrijven. */}
+      <div className="absolute left-4 top-0 z-10 -translate-x-1/2 md:left-1/2 md:top-1/2 md:-translate-y-1/2">
+        <motion.div
+          initial={{ backgroundColor: "#2a2a2a", scale: 0.5 }}
+          whileInView={{ backgroundColor: "#c47a2a", scale: 1 }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 0.4, ease: APPLE_EASE }}
+          className="h-4 w-4 rounded-full border-2 border-iron-900"
+        />
+      </div>
 
       {/* Content */}
       <motion.div
@@ -71,39 +55,38 @@ function TimelineStep({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.6, ease: APPLE_EASE }}
-        className="ml-12 md:ml-0 md:grid md:grid-cols-2 md:gap-12"
+        className="ml-12 md:ml-0 md:grid md:grid-cols-2 md:items-center md:gap-20"
       >
-        {/* Image */}
+        {/* Foto: elke stap hetzelfde staande kader, vanaf md tegen de middenlijn aan */}
         <div
-          className={`rounded-lg aspect-[4/3] overflow-hidden mb-6 md:mb-0 bg-iron-900 ${
-            isEven ? "md:order-1" : "md:order-2"
+          className={`mb-6 aspect-[4/5] w-full overflow-hidden rounded-lg bg-iron-800 md:mb-0 md:max-w-[380px] ${
+            isEven ? "md:order-1 md:ml-auto" : "md:order-2 md:mr-auto"
           }`}
         >
-          {step.imageSrc ? (
-            // 4:3-vak met object-contain, md: halve kolom van max-w-5xl (≤ 488px)
-            <ResponsivePicture src={step.imageSrc} sizes="(min-width: 768px) 488px, 100vw">
-              <img
-                src={step.imageSrc}
-                alt={step.title}
-                className="w-full h-full object-contain"
-              />
-            </ResponsivePicture>
-          ) : (
-            <div className={`w-full h-full bg-gradient-to-br ${step.gradient}`} />
-          )}
+          {/* 4:5-vak met object-cover; alle foto's zijn 4:5 of smaller, dus de breedte is maatgevend */}
+          <ResponsivePicture src={step.imageSrc} sizes="(min-width: 768px) 380px, 100vw">
+            <img
+              src={step.imageSrc}
+              alt={step.imageAlt}
+              loading={index === 0 ? "eager" : "lazy"}
+              className="h-full w-full object-cover"
+            />
+          </ResponsivePicture>
         </div>
 
         {/* Text */}
         <div
-          className={`${isEven ? "md:order-2 md:text-left" : "md:order-1 md:text-right"}`}
+          className={isEven ? "md:order-2 md:text-left" : "md:order-1 md:text-right"}
         >
-          <span className="font-playfair text-6xl text-copper/20 leading-none">
+          <span aria-hidden="true" className="font-playfair text-6xl text-copper/20 leading-none">
             {step.number}
           </span>
-          <h3 className="font-playfair text-2xl md:text-3xl text-cream mt-2">
+          <h2 className="font-playfair text-2xl md:text-3xl text-cream mt-2">
             {step.title}
-          </h3>
-          <p className="text-cream/70 leading-relaxed mt-3 max-w-prose">
+          </h2>
+          <p
+            className={`text-cream/70 leading-relaxed mt-3 max-w-prose ${isEven ? "" : "md:ml-auto"}`}
+          >
             {step.description}
           </p>
         </div>
@@ -149,12 +132,13 @@ export default function ProcesContent({ lang }: { lang: Lang }) {
       <section className="px-6 py-16">
         <div ref={timelineRef} className="relative max-w-5xl mx-auto">
           {/* Background line */}
-          <div className="absolute left-4 md:left-1/2 md:-translate-x-1/2 top-0 bottom-0 w-0.5 bg-iron-700" />
+          <div className="absolute left-4 md:left-1/2 -translate-x-1/2 top-0 bottom-0 w-0.5 bg-iron-700" />
 
           {/* Animated foreground line */}
           <motion.div
-            style={{ scaleY: lineScaleY, transformOrigin: "top" }}
-            className="absolute left-4 md:left-1/2 md:-translate-x-1/2 top-0 bottom-0 w-0.5 bg-copper shadow-[0_0_8px_rgba(196,122,42,0.6)]"
+            // x via Framer: een Tailwind-translate zou door de inline transform van scaleY vervallen
+            style={{ x: "-50%", scaleY: lineScaleY, transformOrigin: "top" }}
+            className="absolute left-4 md:left-1/2 top-0 bottom-0 w-0.5 bg-copper shadow-[0_0_8px_rgba(196,122,42,0.6)]"
           />
 
           {/* Steps */}
@@ -164,38 +148,8 @@ export default function ProcesContent({ lang }: { lang: Lang }) {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="py-20 px-6 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6, ease: APPLE_EASE }}
-        >
-          <h2 className="font-playfair text-3xl md:text-4xl text-cream">
-            {t.ctaHeading}
-          </h2>
-          <Link
-            href={localePath(lang, "/contact")}
-            className="inline-flex items-center gap-2 mt-6 text-sm tracking-widest uppercase text-copper hover:text-copper-light transition-all duration-150 active:scale-[0.97]"
-          >
-            {t.cta}
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M17 8l4 4m0 0l-4 4m4-4H3"
-              />
-            </svg>
-          </Link>
-        </motion.div>
-      </section>
+      {/* Eigen idee? (zelfde blok als onder het portfolio) */}
+      <IdeaCta lang={lang} />
     </div>
   );
 }

@@ -30,6 +30,7 @@ export const en: Dictionary = {
     ogImageAlt: "Gijzerwerken — Upcycled Metal Art by Gijs Gonlag",
     businessDescription: "Upcycled metal art, sculptures, metal flowers and custom furniture by Gijs Gonlag",
     logoAlt: "Gijzerwerken - Upcycled Metal Art logo",
+    skipToContent: "Skip to content",
   },
   nav: {
     portfolio: "Portfolio",
@@ -98,6 +99,8 @@ export const en: Dictionary = {
     photoCount: (i, n) => `Photo ${i} / ${n}`,
     prevWork: "Previous work",
     nextWork: "Next work",
+    viewWork: "View this work",
+    dialog: (title) => `Photos of ${title}`,
   },
   loupe: {
     label: "Magnifying glass",
@@ -112,6 +115,7 @@ export const en: Dictionary = {
     soldText: "This piece has been sold — but Gijs is happy to make a similar one as custom work.",
     soldCta: "Ask about the possibilities →",
     cta: "Interested? Get in touch →",
+    auctionCta: (title) => `Question about ${title}? Get in touch →`,
     moreWork: "More work",
     makingProcess: "The making process",
     stepPhotoAlt: (caption, i) => `${caption} — photo ${i}`,
@@ -140,7 +144,13 @@ export const en: Dictionary = {
     beganText:
       "At the market, among my wooden furniture and animals made of old metal. One of the starting points of Gijzerwerken.",
     workshopHeading: "The workshop",
-    workshopAlts: tuple("Corten steel rose", "Handmade smoker", "Industrial dining table", "Waratah flower"),
+    workshopAlts: tuple(
+      "Gijs feeding a sheet of copper through the roller",
+      "Gijs cutting a leaf from a sheet of copper",
+      "Gijs working on a copper leaf at the welding table",
+      "A metal tulip on the workbench, with tools on the wall",
+    ),
+    seeProcess: "See the process",
     factActiveSince: "Active since",
     factHandmade: "Handmade",
     factRecycled: "Recycled material",
@@ -158,26 +168,31 @@ export const en: Dictionary = {
     steps: tuple(
       {
         title: "Inspiration & design",
+        imageAlt: "A real paua shell from New Zealand, the inspiration for a sculpture",
         description:
           "Every project begins with an idea — sometimes from a client, sometimes from a chance find at the scrapyard. Gijs sketches the design on paper, works out the proportions and chooses which materials tell the story best.",
       },
       {
         title: "Gathering materials",
+        imageAlt: "The red copper tank from a discarded boiler, with Gijs beside it",
         description:
           "In search of the right material, Gijs visits scrapyards, recycling companies and old factories. Every piece of metal has a character of its own — rust patterns, bends and textures that shape the story of the artwork.",
       },
       {
         title: "Shaping & welding",
+        imageAlt: "Gijs cutting open an old boiler with the grinder, sparks flying",
         description:
           "With an angle grinder, a press and a welder, the separate parts are joined into a whole. This is where the real craftsmanship lies: millimetre by millimetre, the design becomes reality. Every weld is made by hand.",
       },
       {
         title: "Finishing & patina",
+        imageAlt: "Colours burnt into the stainless steel of the Paua with the flame",
         description:
           "After the shaping comes the finishing. Some pieces are polished for a sleek result, others are deliberately left rough or treated with a patina. The finish decides the character — industrial, elegant or weathered.",
       },
       {
         title: "The final result",
+        imageAlt: "Musa Basjoo: a copper banana plant in an old milk churn",
         description:
           "After days or weeks of work, the artwork is there. Ready to find its place in a home, a garden or a public space. Every piece is unique, made entirely by hand, and tells the story of the material it was born from.",
       },
@@ -229,6 +244,7 @@ export const en: Dictionary = {
     },
   },
   notFound: {
+    metaTitle: "Page not found",
     heading: "This page is still in the forge",
     text: "It looks like this page does not exist — or still needs to be forged.",
     back: "Back to the workshop",

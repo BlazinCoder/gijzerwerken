@@ -39,6 +39,8 @@ export interface PortfolioEntry {
   // Engelse teksten: verplicht bij elk werk. Titels vertalen, eigennamen en plantennamen niet.
   en: { title: string; material: string; description: string };
   category: Category;
+  // Eigen omschrijving voor Google en gedeelde links; zonder deze komt hij uit `description`.
+  metaDescription?: { nl: string; en: string };
   // Alinea's scheiden met een lege regel ("\n\n"); elke alinea wordt een eigen <p>.
   description: string;
   imageSrc: string;
@@ -66,7 +68,8 @@ export interface PortfolioEntry {
 }
 
 /** Een werk in één taal: wat de componenten krijgen (zie getPortfolioItems). */
-export type PortfolioItem = Omit<PortfolioEntry, "en" | "auction" | "process"> & {
+export type PortfolioItem = Omit<PortfolioEntry, "en" | "auction" | "process" | "metaDescription"> & {
+  metaDescription?: string;
   auction?: Auction;
   process?: ProcessStep[];
 };
@@ -134,67 +137,65 @@ export const portfolioItems: PortfolioEntry[] = [
     ],
   },
   {
-    id: "anthurium",
-    title: "Anthurium",
-    // Originele Engelse tekst van Gijs zelf. Alleen wat het Nederlands méér zegt is erbij vertaald:
-    // de zin over de vlam en de regenboog, en "a flower that always blooms".
+    id: "blauwe-waterlelies",
+    title: "Blauwe Waterlelies",
     en: {
-      title: "Anthurium",
-      material: "Copper, steel & brass",
+      title: "Blue Water Lilies",
+      material: "Red copper, stainless steel, brass",
       description:
-        "The anthurium is a beautiful tropical flower that grows in the warm rainforests of Central and South America. This one is made from old metals. The leaf is made from copper from an old boiler. The stem and pistil are made from old steel. The base is made from brass, from an old drum cymbal. Where the flame touched the copper, it left a rainbow behind. Old materials, new life — a flower that always blooms.",
+        "The Egyptians believed that the sun was born from a flower. The blue water lily, Nymphaea caerulea, risen from the dark primeval waters. The flower came out of the mud and bloomed pure, a sign of growth and enlightenment. It opens at sunrise and closes at sunset, every day anew. And so it became the flower of Ra, the Egyptian sun god who is born again every morning. These two blue water lilies are made from reused materials that were given a second life. The leaves are red copper, the flowers stainless steel and the hearts brass. All made by hand.",
     },
     category: "bloemen",
     description:
-      "De anthurium is een tropische bloem uit de warme regenwouden van Midden- en Zuid-Amerika. Deze is gemaakt van oude metalen: het schutblad gedreven uit het koper van een oude boiler, de steel en kolf uit oud staal, de voet uit het messing van een drumbekken. Waar de vlam het koper raakte, bleef een regenboog achter. Oude materialen, nieuw leven — een bloem die altijd bloeit.",
-    imageSrc: "/images/portfolio/anthurium.jpg",
+      "De Egyptenaren geloofden dat de zon uit een bloem werd geboren. De blauwe waterlelie, Nymphaea caerulea, opgekomen uit het donkere oerwater. De bloem kwam uit de modder en bloeide zuiver op, een teken van groei en verlichting. Ze opent bij zonsopgang en sluit bij zonsondergang, elke dag opnieuw. Zo werd ze de bloem van Ra, de Egyptische zonnegod die elke ochtend opnieuw geboren wordt. Deze twee blauwe waterlelies zijn gemaakt van hergebruikte materialen die een tweede leven kregen. De bladeren zijn van rood koper, de bloemen van RVS en de harten van messing. Alles met de hand gemaakt.",
+    imageSrc: "/images/portfolio/blauwe-waterlelies.jpg",
     featured: true,
+    // Liggende foto in de brede cel: beide bloemen staan er dan helemaal op.
     gridCell: "wide",
-    material: "Koper, staal & messing",
+    cardPosition: "50% 46%",
+    dimensions: "80 × 40 cm",
+    material: "Rood koper, RVS, messing",
     images: [
-      "/images/portfolio/anthurium.jpg",
-      "/images/portfolio/anthurium-2.jpg",
-      "/images/portfolio/anthurium-3.jpg",
+      "/images/portfolio/blauwe-waterlelies.jpg",
+      "/images/portfolio/blauwe-waterlelies-2.jpg",
     ],
     process: [
       {
+        caption: "Een afgedankte boiler wordt opengeslepen.",
+        captionEn: "A discarded boiler is cut open with the grinder.",
+        images: ["/images/proces/blauwe-waterlelies/stap-1.jpg"],
+      },
+      {
+        caption: "Onder het omhulsel zit een ketel van rood koper.",
+        captionEn: "Under the casing is a tank of red copper.",
+        images: ["/images/proces/blauwe-waterlelies/stap-2.jpg"],
+      },
+      {
+        caption: "Het koper gaat door de wals en wordt weer vlak.",
+        captionEn: "The copper goes through the roller and becomes flat again.",
+        images: ["/images/proces/blauwe-waterlelies/stap-3.jpg"],
+      },
+      {
+        caption: "Het blad wordt afgetekend en uitgeknipt.",
+        captionEn: "The leaf is marked out and cut out.",
+        images: ["/images/proces/blauwe-waterlelies/stap-4.jpg"],
+      },
+      {
+        caption: "Met de hamer krijgt het blad zijn golving.",
+        captionEn: "With the hammer, the leaf gets its wave.",
+        images: ["/images/proces/blauwe-waterlelies/stap-5.jpg"],
+      },
+      {
         caption:
-          "Uit het koper van een oude boiler wordt het schutblad gedreven — slag voor slag.",
+          "Het koperen blad met zijn inkeping, met daarnaast de RVS-lagen voor de bloem.",
         captionEn:
-          "The leaf is beaten out of the copper of an old boiler — blow by blow.",
-        video: {
-          src: "/videos/proces/anthurium/anthurium-vid-01.mp4",
-          poster: "/images/proces/anthurium/anthurium-vid-01-poster.jpg",
-        },
+          "The copper leaf with its notch, and next to it the stainless steel layers for the flower.",
+        images: ["/images/proces/blauwe-waterlelies/stap-6.jpg"],
       },
       {
-        caption:
-          "Met hamer en hand krijgt het blad zijn nerven, golven en glans.",
-        captionEn: "With hammer and hand, the leaf gets its veins, waves and shine.",
-        video: {
-          src: "/videos/proces/anthurium/anthurium-vid-02.mp4",
-          poster: "/images/proces/anthurium/anthurium-vid-02-poster.jpg",
-        },
-      },
-      {
-        caption:
-          "De kolf wordt opgebouwd uit honderden lasparels — druppel voor druppel gesmolten.",
-        captionEn:
-          "The pistil is built up from hundreds of weld beads — melted drop by drop.",
-        images: ["/images/proces/anthurium/anthurium-01.jpg"],
-      },
-      {
-        caption:
-          "Schutblad en steel vinden elkaar — de steel gedraaid uit hergebruikt betonijzer.",
-        captionEn: "Leaf and stem come together — the stem twisted from reused rebar.",
-        images: ["/images/proces/anthurium/anthurium-02.jpg"],
-      },
-      {
-        caption:
-          "Compleet, gesigneerd op de voet van messing — ooit een drumbekken. Een anthurium die altijd bloeit.",
-        captionEn:
-          "Complete, and signed on the brass base — once a drum cymbal. An anthurium that always blooms.",
-        images: ["/images/portfolio/anthurium-3.jpg"],
+        caption: "De eerste lelie op haar blad, het RVS nog blank.",
+        captionEn: "The first lily on its leaf, the stainless steel still bright.",
+        images: ["/images/proces/blauwe-waterlelies/stap-7.jpg"],
       },
     ],
   },
@@ -213,7 +214,7 @@ export const portfolioItems: PortfolioEntry[] = [
     imageSrc: "/images/portfolio/klaproos.jpg",
     featured: true,
     isSold: true,
-    cardPosition: "35% 50%",
+    cardPosition: "90% 50%",
     material: "RVS",
     images: [
       "/images/portfolio/klaproos.jpg",
@@ -454,63 +455,69 @@ export const portfolioItems: PortfolioEntry[] = [
     ],
   },
   {
-    id: "blauwe-waterlelies",
-    title: "Blauwe Waterlelies",
+    id: "anthurium",
+    title: "Anthurium",
+    // Originele Engelse tekst van Gijs zelf. Alleen wat het Nederlands méér zegt is erbij vertaald:
+    // de zin over de vlam en de regenboog, en "a flower that always blooms".
     en: {
-      title: "Blue Water Lilies",
-      material: "Red copper, stainless steel, brass",
+      title: "Anthurium",
+      material: "Copper, steel & brass",
       description:
-        "The Egyptians believed that the sun was born from a flower. The blue water lily, Nymphaea caerulea, risen from the dark primeval waters. The flower came out of the mud and bloomed pure, a sign of growth and enlightenment. It opens at sunrise and closes at sunset, every day anew. And so it became the flower of Ra, the Egyptian sun god who is born again every morning. These two blue water lilies are made from reused materials that were given a second life. The leaves are red copper, the flowers stainless steel and the hearts brass. All made by hand.",
+        "The anthurium is a beautiful tropical flower that grows in the warm rainforests of Central and South America. This one is made from old metals. The leaf is made from copper from an old boiler. The stem and pistil are made from old steel. The base is made from brass, from an old drum cymbal. Where the flame touched the copper, it left a rainbow behind. Old materials, new life — a flower that always blooms.",
     },
     category: "bloemen",
     description:
-      "De Egyptenaren geloofden dat de zon uit een bloem werd geboren. De blauwe waterlelie, Nymphaea caerulea, opgekomen uit het donkere oerwater. De bloem kwam uit de modder en bloeide zuiver op, een teken van groei en verlichting. Ze opent bij zonsopgang en sluit bij zonsondergang, elke dag opnieuw. Zo werd ze de bloem van Ra, de Egyptische zonnegod die elke ochtend opnieuw geboren wordt. Deze twee blauwe waterlelies zijn gemaakt van hergebruikte materialen die een tweede leven kregen. De bladeren zijn van rood koper, de bloemen van RVS en de harten van messing. Alles met de hand gemaakt.",
-    imageSrc: "/images/portfolio/blauwe-waterlelies.jpg",
-    featured: false,
-    cardPosition: "44% 50%",
-    dimensions: "80 × 40 cm",
-    material: "Rood koper, RVS, messing",
+      "De anthurium is een tropische bloem uit de warme regenwouden van Midden- en Zuid-Amerika. Deze is gemaakt van oude metalen: het schutblad gedreven uit het koper van een oude boiler, de steel en kolf uit oud staal, de voet uit het messing van een drumbekken. Waar de vlam het koper raakte, bleef een regenboog achter. Oude materialen, nieuw leven — een bloem die altijd bloeit.",
+    imageSrc: "/images/portfolio/anthurium.jpg",
+    featured: true,
+    // Staande foto in een hoge cel; hoog in beeld, zodat de kolf niet wordt afgesneden.
+    gridCell: "tall",
+    cardPosition: "56% 20%",
+    material: "Koper, staal & messing",
     images: [
-      "/images/portfolio/blauwe-waterlelies.jpg",
-      "/images/portfolio/blauwe-waterlelies-2.jpg",
+      "/images/portfolio/anthurium.jpg",
+      "/images/portfolio/anthurium-2.jpg",
+      "/images/portfolio/anthurium-3.jpg",
     ],
     process: [
       {
-        caption: "Een afgedankte boiler wordt opengeslepen.",
-        captionEn: "A discarded boiler is cut open with the grinder.",
-        images: ["/images/proces/blauwe-waterlelies/stap-1.jpg"],
-      },
-      {
-        caption: "Onder het omhulsel zit een ketel van rood koper.",
-        captionEn: "Under the casing is a tank of red copper.",
-        images: ["/images/proces/blauwe-waterlelies/stap-2.jpg"],
-      },
-      {
-        caption: "Het koper gaat door de wals en wordt weer vlak.",
-        captionEn: "The copper goes through the roller and becomes flat again.",
-        images: ["/images/proces/blauwe-waterlelies/stap-3.jpg"],
-      },
-      {
-        caption: "Het blad wordt afgetekend en uitgeknipt.",
-        captionEn: "The leaf is marked out and cut out.",
-        images: ["/images/proces/blauwe-waterlelies/stap-4.jpg"],
-      },
-      {
-        caption: "Met de hamer krijgt het blad zijn golving.",
-        captionEn: "With the hammer, the leaf gets its wave.",
-        images: ["/images/proces/blauwe-waterlelies/stap-5.jpg"],
+        caption:
+          "Uit het koper van een oude boiler wordt het schutblad gedreven — slag voor slag.",
+        captionEn:
+          "The leaf is beaten out of the copper of an old boiler — blow by blow.",
+        video: {
+          src: "/videos/proces/anthurium/anthurium-vid-01.mp4",
+          poster: "/images/proces/anthurium/anthurium-vid-01-poster.jpg",
+        },
       },
       {
         caption:
-          "Het koperen blad met zijn inkeping, met daarnaast de RVS-lagen voor de bloem.",
-        captionEn:
-          "The copper leaf with its notch, and next to it the stainless steel layers for the flower.",
-        images: ["/images/proces/blauwe-waterlelies/stap-6.jpg"],
+          "Met hamer en hand krijgt het blad zijn nerven, golven en glans.",
+        captionEn: "With hammer and hand, the leaf gets its veins, waves and shine.",
+        video: {
+          src: "/videos/proces/anthurium/anthurium-vid-02.mp4",
+          poster: "/images/proces/anthurium/anthurium-vid-02-poster.jpg",
+        },
       },
       {
-        caption: "De eerste lelie op haar blad, het RVS nog blank.",
-        captionEn: "The first lily on its leaf, the stainless steel still bright.",
-        images: ["/images/proces/blauwe-waterlelies/stap-7.jpg"],
+        caption:
+          "De kolf wordt opgebouwd uit honderden lasparels — druppel voor druppel gesmolten.",
+        captionEn:
+          "The pistil is built up from hundreds of weld beads — melted drop by drop.",
+        images: ["/images/proces/anthurium/anthurium-01.jpg"],
+      },
+      {
+        caption:
+          "Schutblad en steel vinden elkaar — de steel gedraaid uit hergebruikt betonijzer.",
+        captionEn: "Leaf and stem come together — the stem twisted from reused rebar.",
+        images: ["/images/proces/anthurium/anthurium-02.jpg"],
+      },
+      {
+        caption:
+          "Compleet, gesigneerd op de voet van messing — ooit een drumbekken. Een anthurium die altijd bloeit.",
+        captionEn:
+          "Complete, and signed on the brass base — once a drum cymbal. An anthurium that always blooms.",
+        images: ["/images/portfolio/anthurium-3.jpg"],
       },
     ],
   },
@@ -526,6 +533,10 @@ export const portfolioItems: PortfolioEntry[] = [
     category: "sculpturen",
     description:
       "Bijna iedereen kent wel iemand. Een ouder, een partner, een kind, een vriend. Of misschien ben jij het zelf.\n\nElke kleur in dit lint staat voor een andere vorm van kanker. Ik heb ze bewust samengebracht in één stuk, omdat geen enkele vorm minder zwaar is dan de andere. Een teken van steun, herinnering en hoop dat blijft.\n\nOp de Nock Nock art fair in Amsterdam (4–7 maart 2027) gaat dit lint naar de hoogste bieder. Elke euro gaat rechtstreeks naar KWF Kankerbestrijding, voor onderzoek en betere zorg. Een officiële actiepagina volgt binnenkort, zodat je ook zelf kunt bieden of doneren.",
+    metaDescription: {
+      nl: "Het Lint: een groot stalen lint van Gijs Gonlag voor KWF Kankerbestrijding. Te zien op Nock Nock Art Fair in Amsterdam, 4 t/m 7 maart 2027.",
+      en: "The Ribbon: a large steel ribbon by Gijs Gonlag for KWF Dutch Cancer Society. On show at Nock Nock Art Fair in Amsterdam, 4–7 March 2027.",
+    },
     imageSrc: "/images/portfolio/het-lint.jpg",
     featured: false,
     isNew: true,
@@ -891,10 +902,11 @@ export function splitParagraphs(text: string): string[] {
 
 /** Eén werk in de gevraagde taal. In het Nederlands zijn de waarden gelijk aan de bron. */
 function localizeItem(entry: PortfolioEntry, lang: Lang): PortfolioItem {
-  const { en, auction, process, ...shared } = entry;
+  const { en, auction, process, metaDescription, ...shared } = entry;
   const english = lang === "en";
   return {
     ...shared,
+    ...(metaDescription ? { metaDescription: metaDescription[lang] } : {}),
     ...(english ? { title: en.title, material: en.material, description: en.description } : {}),
     ...(auction
       ? {

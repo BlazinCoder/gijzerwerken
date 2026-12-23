@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { getPortfolioItems, splitParagraphs } from "@/data/portfolio";
 import Lightbox from "@/components/ui/Lightbox";
 import ResponsivePicture, { imageAspect } from "@/components/ui/ResponsivePicture";
-import { getDict, type Lang } from "@/i18n";
+import { getDict, localePath, type Lang } from "@/i18n";
 
 export default function NewestWork({ lang }: { lang: Lang }) {
   const t = getDict(lang).portfolio;
@@ -62,7 +63,8 @@ export default function NewestWork({ lang }: { lang: Lang }) {
       };
 
   return (
-    <section className="max-w-7xl mx-auto py-8 md:py-10">
+    // overflow-x-clip: het tekstblok schuift van rechts binnen en maakte de pagina op 1024–1280px even te breed
+    <section className="max-w-7xl mx-auto overflow-x-clip py-8 md:py-10">
       <motion.div {...fadeIn} className="flex items-center gap-2 mb-6">
         <svg
           width="16"
@@ -143,14 +145,14 @@ export default function NewestWork({ lang }: { lang: Lang }) {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => openLightbox(0)}
-            className="mt-6 inline-flex items-center gap-2 text-sm tracking-widest uppercase text-copper transition-colors hover:text-copper-light self-start"
+          {/* Naar de detailpagina; de foto en de miniaturen openen de lightbox */}
+          <Link
+            href={localePath(lang, `/portfolio/${newestItem.id}`)}
+            className="mt-3 inline-flex items-center gap-2 self-start py-3 text-sm tracking-widest uppercase text-copper transition-colors hover:text-copper-light"
           >
             {t.viewDetails}
             <span aria-hidden="true">&rarr;</span>
-          </button>
+          </Link>
 
           {photos.length > 1 && (
             <div className="mt-8 flex gap-3">

@@ -14,6 +14,7 @@ import Lightbox from "@/components/ui/Lightbox";
 import NewestWork from "@/components/sections/NewestWork";
 import WerkplaatsFilm from "@/components/sections/WerkplaatsFilm";
 import Announcement from "@/components/sections/Announcement";
+import IdeaCta from "@/components/sections/IdeaCta";
 import { imageAspect } from "@/components/ui/ResponsivePicture";
 
 const APPLE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
@@ -166,7 +167,7 @@ function QuoteCard({ quote }: { quote: string }) {
       <p className="font-playfair text-lg italic leading-relaxed text-cream/90 md:text-xl">
         &ldquo;{quote}&rdquo;
       </p>
-      <span className="mt-3 text-xs uppercase tracking-widest text-copper/70">
+      <span className="mt-3 text-xs uppercase tracking-widest text-copper">
         — Gijs Gonlag
       </span>
     </motion.div>
@@ -199,7 +200,7 @@ export default function PortfolioContent({ lang }: { lang: Lang }) {
   }, [activeCategory]);
 
   return (
-    <div className="min-h-screen page-top pb-16 px-6">
+    <div className="min-h-screen page-top px-6">
       {/* Page header */}
       <div className="text-center">
         <motion.h1
@@ -296,6 +297,11 @@ export default function PortfolioContent({ lang }: { lang: Lang }) {
             return elements;
           })}
         </AnimatePresence>
+      </div>
+
+      {/* Eigen idee? (zelfde blok als onder het proces) */}
+      <div className="mt-8 md:mt-12">
+        <IdeaCta lang={lang} />
       </div>
 
       {/* Lightbox */}

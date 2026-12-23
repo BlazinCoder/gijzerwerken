@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -114,6 +115,8 @@ interface LoupeProps {
   imgRef: RefObject<HTMLImageElement>;
   /** Extra klassen voor de container (die wordt `relative overflow-hidden`) */
   className?: string;
+  /** Maat van de container, bv. de breedte die bij de foto past */
+  style?: CSSProperties;
   /** Geen knop en geen loupe, bv. wanneer de foto niet laadt */
   disabled?: boolean;
   /** Taal van de labels */
@@ -126,7 +129,7 @@ interface LoupeProps {
  * die gaf glitches). Alleen op apparaten met hover + fijne pointer; op touch rendert hij
  * alleen de container. Muisbewegingen gaan via ref + requestAnimationFrame, niet via state.
  */
-export default function Loupe({ src, imgRef, className = "", disabled = false, lang, children }: LoupeProps) {
+export default function Loupe({ src, imgRef, className = "", style, disabled = false, lang, children }: LoupeProps) {
   const label = getDict(lang).loupe.label;
   const finePointer = useFinePointer();
   const reducedMotion = useReducedMotion();
@@ -330,6 +333,7 @@ export default function Loupe({ src, imgRef, className = "", disabled = false, l
     <div
       ref={wrapRef}
       className={`relative isolate overflow-hidden ${className}`}
+      style={style}
       onPointerEnter={track}
       onPointerMove={track}
       onPointerLeave={handlePointerLeave}
