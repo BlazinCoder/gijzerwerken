@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { announcement } from "@/data/announcement";
-import { getTuin, type TuinPlant } from "@/data/tuin";
+import { getTuin, TUIN_OMGEVING, type TuinPlant } from "@/data/tuin";
 import { getDict, localePath, type Lang } from "@/i18n";
 import type { Garden } from "./garden-scene";
 import type { GardenSound } from "./garden-sound";
@@ -89,7 +89,10 @@ export default function TuinContent({ lang }: { lang: Lang }) {
       const coarse = window.matchMedia("(pointer: coarse)").matches;
       let garden: Garden;
       try {
-        garden = new Garden(canvas, getTuin(lang), { small: coarse || window.innerWidth < 760 });
+        garden = new Garden(canvas, getTuin(lang), {
+          small: coarse || window.innerWidth < 760,
+          env: TUIN_OMGEVING,
+        });
       } catch {
         fallBack();
         return;

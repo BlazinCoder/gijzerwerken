@@ -1,33 +1,38 @@
 import * as THREE from "three";
+import { LANE, STEP, blades, cards, fieldUniforms, noiseMap, stones, streaks } from "./garden-field";
+import { Photo } from "./garden-post";
 import {
-  emberFragment,
-  emberVertex,
-  glowFragment,
-  glowVertex,
-  grassFragment,
-  grassVertex,
+  bladeFragment,
+  bladeVertex,
+  cardDepthFragment,
+  cardFragment,
+  cardVertex,
   groundFragment,
   groundVertex,
-  mistFragment,
+  plainDepthFragment,
+  plantDepthFragment,
   plantFragment,
   plantVertex,
   plinthFragment,
   plinthVertex,
   skyFragment,
-  skyVertex,
+  sparkFragment,
   sparkVertex,
+  stoneFragment,
+  stoneVertex,
 } from "./shaders";
 
 /**
- * De tuin: een wandeling door het donker langs de bloemen van Gijs.
+ * De tuin: 's nachts met een lamp in de hand langs de bloemen van Gijs.
  *
- * Elke plant is een uitgesneden foto (WebP met transparantie) op een vlak met reliëf: een tweede
- * bestand bevat per plek de richting van het oppervlak en de diepte, zodat het licht van de lantaarn
- * echt over het metaal glijdt. De bezoeker bepaalt met scrollen waar hij loopt (`setProgress`),
- * met de muis of een vinger waar het licht is (`setPointer`).
+ * Elke bloem is een uitgesneden foto (WebP met transparantie) op een vlak met reliëf: een tweede bestand
+ * bevat per plek de richting van het oppervlak en de diepte, zodat het licht echt over het metaal glijdt.
+ * Gras, kruiden, aarde en stapstenen zijn gemodelleerd in Blender en als materiaal opgeslagen; de maan is
+ * een kaart van NASA. De lamp werpt echte schaduwen en garden-post.ts maakt er een foto van.
  *
- * Losse klasse zonder React, zodat hij apart te testen is. Voortgang: -1 = ingang, 0..n-1 = bij
- * plant i, n = het slot waar alles bij elkaar staat.
+ * De bezoeker bepaalt met scrollen waar hij loopt (`setProgress`) en met de muis of een vinger waar hij
+ * schijnt (`setPointer`). Losse klasse zonder React, zodat hij apart te testen is. Voortgang: -1 = ingang,
+ * 0..n-1 = bij bloem i, n = het slot waar alles bij elkaar staat.
  */
 
 export type GardenPlant = {
@@ -49,9 +54,9 @@ export type GardenPlant = {
   floating?: boolean;
   /** Staat op een sokkel van deze hoogte */
   plinth?: number;
-  /** Kleur van de gloed achter de plant */
-  glow: string;
   exposure?: number;
+  /** Op een telefoon iets naar links (-) of rechts (+), om de geluidsknop vrij te laten */
+  nudge?: number;
   /** Plek in het slotbeeld: x (-1..1), z (meters naar voren) en grootte, op een breed en een staand scherm */
   finale: { wide: [number, number, number]; tall: [number, number, number] };
 };
@@ -62,14 +67,17 @@ type Pose = {
   /** Verschuiving van het beeld (-1..1), zodat er naast of onder de plant plaats is voor tekst */
   shiftX: number;
   shiftY: number;
-  /** Waar de lantaarn uit zichzelf hangt */
+  /** Waar de lamp is als de bezoeker hem zelf niet richt, en waar hij heen schijnt */
   light: THREE.Vector3;
+  aim: THREE.Vector3;
 };
 
 type Plant = {
   def: GardenPlant;
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  halo: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  /** Zelfde vlak, alleen diepte: voor de scherptediepte en voor de schaduw */
+  depth: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  caster: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   plinth?: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
   w: number;
   h: number;
@@ -81,8 +89,6 @@ type Plant = {
   atFinale: boolean;
 };
 
-const STEP = 7.2; // meters tussen twee planten
-const LANE = 0.85; // hoe ver een plant naast het pad staat
 const FINALE_GAP = 11;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -92,35 +98,51 @@ const smooth = (a: number, b: number, v: number) => {
 };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Vaste reeks "willekeurige" getallen: elke bezoeker ziet dezelfde tuin. */
-function random(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 1664525 + 1013904223) % 4294967296;
-    return s / 4294967296;
-  };
-}
-
 export class Garden {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(38, 1, 0.08, 60);
   private plants: Plant[] = [];
   private loader = new THREE.TextureLoader();
+  /** Alles wat schaduw werpt, getekend vanuit de lamp */
+  private casters = new THREE.Scene();
+  private lampCamera = new THREE.PerspectiveCamera(112, 1, 0.12, 16);
+  private shadow: THREE.WebGLRenderTarget;
+  private photo: Photo;
+  private lush: THREE.InstancedBufferGeometry[] = [];
   private shared = {
     uLight: { value: new THREE.Vector3(0, 1, 0) },
+    uAim: { value: new THREE.Vector3(0, 0, -1) },
+    uCone: { value: new THREE.Vector2(0.94, 0.6) },
     uLightPow: { value: 0 },
+    uMoonPow: { value: 0.02 },
     uTime: { value: 0 },
     uCam: { value: new THREE.Vector3() },
     uPond: { value: new THREE.Vector4(0, 999, 1, 1) },
-    uPx: { value: 1000 },
+    uStop: { value: new THREE.Vector4(STEP, LANE, -999, 0) },
+    uShadowMat: { value: new THREE.Matrix4() },
+    uShadow: { value: null as THREE.Texture | null },
+    uShadowSoft: { value: 0.004 },
+    uNoise: { value: noiseMap() },
+    uRes: { value: new THREE.Vector2(1, 1) },
+    uMoon: { value: new THREE.Vector3(-0.2, 0.27, -0.9).normalize() },
+    uMoonSize: { value: 0.03 },
+    uMoonPx: { value: new THREE.Vector3() },
+  };
+  /** Materialen uit omgeving/; de tuin verschijnt pas als ze er allemaal zijn */
+  private env = {
+    uGround: { value: null as THREE.Texture | null },
+    uGroundRelief: { value: null as THREE.Texture | null },
+    uPlants: { value: null as THREE.Texture | null },
+    uPlantsRelief: { value: null as THREE.Texture | null },
+    uStones: { value: null as THREE.Texture | null },
+    uStonesRelief: { value: null as THREE.Texture | null },
+    uMoonMap: { value: null as THREE.Texture | null },
+    uTrees: { value: null as THREE.Texture | null },
   };
   private ground: THREE.Mesh;
-  private sparks: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private lamp: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  private haze: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  private sky: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  private mist: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];
+  private sky: THREE.Mesh;
+  private sparks: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   /** Staand beeld: slotbeeld in de hoogte, wijdere lens */
   private portrait = false;
   /** Bordje onder de bloem in plaats van ernaast (telefoon; zelfde grens als md in Tailwind) */
@@ -155,260 +177,90 @@ export class Garden {
   constructor(
     canvas: HTMLCanvasElement,
     private defs: GardenPlant[],
-    private opts: { small: boolean; base?: string } = { small: false },
+    private opts: { small: boolean; env: string },
   ) {
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: false, // garden-post.ts tekent met eigen kantverzachting
       alpha: false,
       powerPreference: "high-performance",
     });
     this.renderer.setClearColor(0x0a0a0a, 1);
-    // De shaders zetten zelf om naar sRGB
-    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    this.dpr = Math.min(window.devicePixelRatio || 1, opts.small ? 1.75 : 2);
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // garden-post.ts zet zelf om naar sRGB
+    this.renderer.autoClear = true;
+    this.dpr = Math.min(window.devicePixelRatio || 1, opts.small ? 1.75 : 1.6);
     this.finaleZ = -(defs.length - 1) * STEP - FINALE_GAP;
 
     const pond = defs.findIndex((d) => d.floating);
     if (pond >= 0) this.shared.uPond.value.set(0, -pond * STEP + 0.1, 2.5, 2.2);
 
-    this.ground = this.makeGround();
-    this.makeGrass(this.fieldBlades(opts.small ? 9000 : 20000), 17, 0);
-    this.makeGrass(this.tuftBlades(opts.small ? 60 : 95), 500, 1);
-    this.makeEmbers(opts.small ? 90 : 150);
-    this.sparks = this.makeSparks(110);
-    this.makeMist();
-    this.sky = this.makeSky();
-    this.lamp = this.makeGlow("#ffb25e", 0.42, 0, 1);
-    this.lamp.scale.setScalar(0.42);
-    this.haze = this.makeGlow("#ffa75c", 0.1, 0);
-    this.haze.scale.setScalar(5.6);
-    // over alles heen: anders snijdt de gloed een rechte streep in de grond
-    this.haze.material.depthTest = false;
-    this.lamp.material.depthTest = false;
-    this.haze.renderOrder = 7;
-    this.scene.add(this.haze);
-    this.lamp.renderOrder = 9;
-    this.scene.add(this.lamp);
+    this.shared.uStop.value.set(STEP, LANE, this.finaleZ, defs.length);
+
+    const size = opts.small ? 1024 : 2048;
+    const depth = new THREE.DepthTexture(size, size, THREE.UnsignedIntType);
+    depth.compareFunction = THREE.LessEqualCompare;
+    depth.minFilter = depth.magFilter = THREE.LinearFilter;
+    this.shadow = new THREE.WebGLRenderTarget(size, size, { depthTexture: depth });
+    this.shared.uShadow.value = depth;
+    this.photo = new Photo(this.renderer, opts.small);
+
+    this.ground = this.add(new THREE.PlaneGeometry(44, 44), groundVertex, groundFragment);
+    this.ground.rotation.x = -Math.PI / 2;
+    this.sky = this.add(new THREE.PlaneGeometry(1, 1), groundVertex, skyFragment, { depthWrite: false });
+    this.sky.scale.set(170, 90, 1);
+    const slabs = this.add(stones(26), stoneVertex, stoneFragment);
+    const both = { side: THREE.DoubleSide };
+    const card = cards(opts.small ? 760 : 1500);
+    const weeds = this.add(card, cardVertex, cardFragment, { ...both, alphaToCoverage: true });
+    this.add(card, cardVertex, cardDepthFragment, both, true);
+    const blade = blades(opts.small ? 9000 : 24000, opts.small ? 4 : 6);
+    this.lush = [card, blade];
+    this.add(blade, bladeVertex, bladeFragment, both);
+    this.add(blade, bladeVertex, plainDepthFragment, both, true);
+    // Van voor naar achter tekenen: wat achter gras of een steen ligt, hoeft dan niet berekend te worden
+    [weeds, slabs, this.ground, this.sky].forEach((mesh, i) => (mesh.renderOrder = i + 1));
+    const light = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+    this.sparks = this.add(streaks(120), sparkVertex, sparkFragment, { ...light, depthWrite: true, side: THREE.DoubleSide }, false, {
+      uOrigin: { value: new THREE.Vector3() },
+      uSpan: { value: new THREE.Vector2(1, 1) },
+      uFront: { value: 0 },
+      uActive: { value: 0 },
+    });
+    this.sparks.renderOrder = 8;
+    this.loadEnv();
     defs.forEach((def, i) => this.makePlant(def, i));
   }
 
   // -------------------------------------------------------------- opbouw
 
-  private makeGround() {
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 40),
-      new THREE.ShaderMaterial({
-        vertexShader: groundVertex,
-        fragmentShader: groundFragment,
-        uniforms: this.shared,
-      }),
-    );
-    mesh.rotation.x = -Math.PI / 2;
+  private material(
+    vertexShader: string,
+    fragmentShader: string,
+    options: Partial<THREE.ShaderMaterialParameters> = {},
+    uniforms: Record<string, THREE.IUniform> = {},
+  ) {
+    return new THREE.ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      defines: { SOFT: this.opts.small ? 5 : 8 },
+      uniforms: { ...this.shared, ...this.env, ...fieldUniforms, uCaster: { value: 0 }, ...uniforms },
+      ...options,
+    });
+  }
+
+  private add(
+    geometry: THREE.BufferGeometry,
+    vertexShader: string,
+    fragmentShader: string,
+    options: Partial<THREE.ShaderMaterialParameters> = {},
+    caster = false,
+    uniforms: Record<string, THREE.IUniform> = {},
+  ) {
+    const extra = caster ? { ...uniforms, uCaster: { value: 1 } } : uniforms;
+    const mesh = new THREE.Mesh(geometry, this.material(vertexShader, fragmentShader, options, extra));
     mesh.frustumCulled = false;
-    this.scene.add(mesh);
+    (caster ? this.casters : this.scene).add(mesh);
     return mesh;
-  }
-
-  /** Het veld: pollen langs het pad, die met de bezoeker mee blijven lopen */
-  private fieldBlades(count: number) {
-    const rnd = random(7);
-    const out: number[][] = [];
-    const per = 11;
-    for (let i = 0; i < count; i += per) {
-      const side = rnd() < 0.5 ? -1 : 1;
-      const cx = side * (0.4 + Math.pow(rnd(), 1.35) * 5.8);
-      const cz = rnd() * 17;
-      const tall = 0.2 + rnd() * 0.34 + (rnd() < 0.16 ? 0.38 : 0);
-      const tint = rnd();
-      for (let j = 0; j < per; j++) {
-        out.push([
-          cx + (rnd() - 0.5) * 0.3,
-          cz + (rnd() - 0.5) * 0.3,
-          tall * (0.5 + rnd() * 0.8),
-          rnd() * Math.PI * 2,
-          0.15 + rnd() * 0.8,
-          clamp(tint + (rnd() - 0.5) * 0.14, 0, 0.999),
-          rnd() * 6.28,
-        ]);
-      }
-    }
-    return out;
-  }
-
-  /** Extra gras om de voet van elke plant, zodat hij echt in de tuin staat */
-  private tuftBlades(per: number) {
-    const rnd = random(11);
-    const out: number[][] = [];
-    // in het slotbeeld een lage rand gras voor de waterlelies langs
-    for (let j = 0; j < per * 2; j++) {
-      out.push([(rnd() - 0.5) * 2, this.finaleZ + 1.36 + rnd() * 0.2, 0.1 + rnd() * 0.2, rnd() * 6.28, 0.2 + rnd() * 0.9, rnd(), rnd() * 6.28]);
-    }
-    this.defs.forEach((d, i) => {
-      if (d.floating) return;
-      const w = d.plinth ? 0.62 : 0.5;
-      for (let j = 0; j < per; j++) {
-        const front = rnd() < 0.62;
-        const spread = (rnd() + rnd() - 1) * w;
-        out.push([
-          d.side * LANE + spread,
-          -i * STEP + (front ? 0.07 + rnd() * 0.3 + (d.plinth ? 0.16 : 0) : -0.06 - rnd() * 0.3),
-          (0.12 + rnd() * 0.26) * (front ? 0.95 : 1.4) * (1.15 - Math.abs(spread) * 0.5),
-          rnd() * Math.PI * 2,
-          0.2 + rnd() * 0.9,
-          rnd(),
-          rnd() * 6.28,
-        ]);
-      }
-    });
-    return out;
-  }
-
-  private makeGrass(blades: number[][], len: number, free: 0 | 1) {
-    const count = blades.length;
-    const seg = 4;
-    const geo = new THREE.InstancedBufferGeometry();
-    const pos: number[] = [];
-    const idx: number[] = [];
-    for (let i = 0; i <= seg; i++) pos.push(-0.011, i / seg, 0, 0.011, i / seg, 0);
-    for (let i = 0; i < seg; i++) {
-      const a = i * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setIndex(idx);
-    const aPos = new Float32Array(count * 4);
-    const aVar = new Float32Array(count * 3);
-    blades.forEach((b, i) => {
-      aPos.set(b.slice(0, 4), i * 4);
-      aVar.set(b.slice(4), i * 3);
-    });
-    geo.setAttribute("aPos", new THREE.InstancedBufferAttribute(aPos, 4));
-    geo.setAttribute("aVar", new THREE.InstancedBufferAttribute(aVar, 3));
-    geo.instanceCount = count;
-    const mesh = new THREE.Mesh(
-      geo,
-      new THREE.ShaderMaterial({
-        vertexShader: grassVertex,
-        fragmentShader: grassFragment,
-        uniforms: { ...this.shared, uLen: { value: len }, uFree: { value: free } },
-        side: THREE.DoubleSide,
-      }),
-    );
-    mesh.frustumCulled = false;
-    this.scene.add(mesh);
-  }
-
-  private seeds(count: number, seed: number) {
-    const rnd = random(seed);
-    const a = new Float32Array(count * 4);
-    for (let i = 0; i < a.length; i++) a[i] = rnd();
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-    geo.setAttribute("aSeed", new THREE.BufferAttribute(a, 4));
-    return geo;
-  }
-
-  private makeEmbers(count: number) {
-    const points = new THREE.Points(
-      this.seeds(count, 21),
-      new THREE.ShaderMaterial({
-        vertexShader: emberVertex,
-        fragmentShader: emberFragment,
-        uniforms: this.shared,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    points.frustumCulled = false;
-    points.renderOrder = 8;
-    this.scene.add(points);
-  }
-
-  private makeSparks(count: number) {
-    const points = new THREE.Points(
-      this.seeds(count, 5),
-      new THREE.ShaderMaterial({
-        vertexShader: sparkVertex,
-        fragmentShader: emberFragment,
-        uniforms: {
-          ...this.shared,
-          uOrigin: { value: new THREE.Vector3() },
-          uSpan: { value: new THREE.Vector2(1, 1) },
-          uFront: { value: 0 },
-          uActive: { value: 0 },
-        },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    points.frustumCulled = false;
-    points.renderOrder = 8;
-    this.scene.add(points);
-    return points;
-  }
-
-  private makeGlow(color: string, alpha: number, fogged: number, core = 0) {
-    const c = new THREE.Color(color);
-    return new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1),
-      new THREE.ShaderMaterial({
-        vertexShader: glowVertex,
-        fragmentShader: glowFragment,
-        uniforms: {
-          uColor: { value: new THREE.Vector3(c.r, c.g, c.b) },
-          uAlpha: { value: alpha },
-          uFogged: { value: fogged },
-          uCore: { value: core },
-        },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-  }
-
-  private makeMist() {
-    for (let i = 0; i < 5; i++) {
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(11, 1.9),
-        new THREE.ShaderMaterial({
-          vertexShader: glowVertex,
-          fragmentShader: mistFragment,
-          uniforms: { ...this.shared, uAlpha: { value: 0.16 }, uSeed: { value: i * 1.7 } },
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      );
-      m.renderOrder = 6;
-      this.mist.push(m);
-      this.scene.add(m);
-    }
-  }
-
-  private makeSky() {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1),
-      new THREE.ShaderMaterial({
-        vertexShader: skyVertex,
-        fragmentShader: skyFragment,
-        uniforms: {
-          ...this.shared,
-          uMoon: { value: new THREE.Vector3(-0.2, 0.27, -0.9).normalize() },
-          uMoonSize: { value: 0.036 },
-          uGlow: { value: 0 },
-        },
-        depthWrite: false,
-      }),
-    );
-    m.scale.set(170, 90, 1);
-    m.renderOrder = -1;
-    m.frustumCulled = false;
-    this.scene.add(m);
-    return m;
   }
 
   private makePlant(def: GardenPlant, index: number) {
@@ -419,48 +271,46 @@ export class Garden {
     const segY = clamp(Math.round((small ? 80 : 130) * Math.sqrt(h / w)), 32, 180);
     const geo = new THREE.PlaneGeometry(w, h, segX, segY);
     if (!def.floating) geo.translate(0, h / 2, 0);
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: plantVertex,
-      fragmentShader: plantFragment,
-      uniforms: {
-        ...this.shared,
-        uMap: { value: null },
-        uRelief: { value: null },
-        uDepth: { value: def.depth * h },
-        uSway: { value: def.floating ? 0 : 0.012 },
-        uReveal: { value: 0 },
-        uFade: { value: 0 },
-        uExposure: { value: def.exposure ?? 1 },
-      },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.visible = false;
-    mesh.renderOrder = 4;
-    this.scene.add(mesh);
-
-    const halo = this.makeGlow(def.glow, 0, 1);
-    halo.renderOrder = 2;
-    this.scene.add(halo);
+    const own = {
+      uMap: { value: null },
+      uRelief: { value: null },
+      uDepth: { value: def.depth * h },
+      uSway: { value: def.floating ? 0 : 0.012 },
+      uReveal: { value: 0 },
+      uFade: { value: 0 },
+      uExposure: { value: def.exposure ?? 1 },
+    };
+    const both = { side: THREE.DoubleSide };
+    const mesh = new THREE.Mesh(
+      geo,
+      this.material(plantVertex, plantFragment, { ...both, transparent: true, depthWrite: false }, own),
+    );
+    // Eerst de kleur met zachte randen, daarna dezelfde vorm in de dieptekaart
+    const depth = new THREE.Mesh(
+      geo,
+      this.material(plantVertex, plantDepthFragment, { ...both, transparent: true, colorWrite: false }, own),
+    );
+    depth.renderOrder = 6;
+    const caster = new THREE.Mesh(geo, this.material(plantVertex, plantDepthFragment, both, own));
+    mesh.visible = depth.visible = caster.visible = false;
+    mesh.frustumCulled = depth.frustumCulled = caster.frustumCulled = false;
+    this.scene.add(mesh, depth);
+    this.casters.add(caster);
 
     let plinth: Plant["plinth"];
     if (def.plinth) {
-      plinth = new THREE.Mesh(
-        new THREE.BoxGeometry(w * 0.36, def.plinth, w * 0.3),
-        new THREE.ShaderMaterial({
-          vertexShader: plinthVertex,
-          fragmentShader: plinthFragment,
-          uniforms: this.shared,
-        }),
-      );
+      const box = new THREE.BoxGeometry(w * 0.34, def.plinth, w * 0.3);
+      plinth = new THREE.Mesh(box, this.material(plinthVertex, plinthFragment));
       this.scene.add(plinth);
+      const shade = new THREE.Mesh(box, this.material(plinthVertex, plainDepthFragment));
+      plinth.userData.shade = shade;
+      this.casters.add(shade);
     }
     const plant: Plant = {
       def,
       mesh,
-      halo,
+      depth,
+      caster,
       plinth,
       w,
       h,
@@ -498,10 +348,15 @@ export class Garden {
       p.mesh.position.set(x, y, z);
     }
     p.mesh.scale.setScalar(s);
-    p.halo.position.set(x, (p.def.floating ? 0.25 : p.h * 0.56 + Math.max(0, y)) * s, z - 0.55);
-    const r = Math.max(p.w, p.h) * 1.9 * s;
-    p.halo.scale.set(r, r, 1);
-    if (p.plinth) p.plinth.position.set(x, (p.def.plinth ?? 0) / 2, z - 0.05);
+    for (const m of [p.depth, p.caster]) {
+      m.position.copy(p.mesh.position);
+      m.rotation.copy(p.mesh.rotation);
+      m.scale.copy(p.mesh.scale);
+    }
+    if (p.plinth) {
+      p.plinth.position.set(x, (p.def.plinth ?? 0) / 2, z - 0.05);
+      (p.plinth.userData.shade as THREE.Mesh).position.copy(p.plinth.position);
+    }
   }
 
   private finaleSpot(i: number) {
@@ -512,11 +367,50 @@ export class Garden {
 
   // -------------------------------------------------------------- laden
 
+  private envReady = false;
+  private shown = false;
+  private loadEnv() {
+    const k = this.opts.small ? "-klein" : "";
+    const files: [keyof Garden["env"], string, boolean][] = [
+      ["uGround", `grond${k}`, true],
+      ["uGroundRelief", `grond-relief${k}`, true],
+      ["uPlants", `planten${k}`, false],
+      ["uPlantsRelief", `planten-relief${k}`, false],
+      ["uStones", `stenen${k}`, false],
+      ["uStonesRelief", `stenen-relief${k}`, false],
+      ["uMoonMap", "maan", false],
+      ["uTrees", "bosrand", true],
+    ];
+    let left = files.length;
+    for (const [key, file, repeat] of files) {
+      const get = (attempt: number) =>
+        this.loader.load(
+          `${this.opts.env}${file}.webp`,
+          (tex) => {
+            if (this.disposed) return tex.dispose();
+            tex.colorSpace = THREE.NoColorSpace;
+            tex.anisotropy = 8;
+            if (repeat) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            this.env[key].value = tex;
+            this.renderer.initTexture(tex);
+            if (--left > 0) return;
+            this.envReady = true;
+            this.frames = 0;
+          },
+          undefined,
+          () => {
+            if (attempt < 4 && !this.disposed) window.setTimeout(() => get(attempt + 1), 1200 * 2 ** attempt);
+          },
+        );
+      get(0);
+    }
+  }
+
   private load(i: number) {
     const p = this.plants[i];
     if (!p || p.requested || p.failed >= 4 || performance.now() < p.retryAt) return;
     p.requested = true;
-    const base = (this.opts.base ?? "") + p.def.src;
+    const base = p.def.src;
     const done = (tex: THREE.Texture, key: "uMap" | "uRelief") => {
       if (this.disposed) return tex.dispose();
       tex.colorSpace = THREE.NoColorSpace;
@@ -530,7 +424,7 @@ export class Garden {
       const u = p.mesh.material.uniforms;
       if (u.uMap.value && u.uRelief.value) {
         p.loaded = true;
-        this.onPlant?.(i);
+        if (this.shown) this.onPlant?.(i);
       }
     };
     // Slecht bereik: een paar keer opnieuw proberen, steeds met wat meer tijd ertussen
@@ -565,7 +459,8 @@ export class Garden {
         look: new THREE.Vector3(0, 1.15, 0),
         shiftX: 0,
         shiftY: portrait ? -0.1 : -0.16,
-        light: new THREE.Vector3(0.0, 0.9, 5.4),
+        light: new THREE.Vector3(0.42, 1.55, 8.9),
+        aim: new THREE.Vector3(-0.1, 0.1, 5.2),
       };
     }
     if (k >= n) {
@@ -577,7 +472,8 @@ export class Garden {
         look: new THREE.Vector3(0, portrait ? 0.95 : 1.05, this.finaleZ - 0.5),
         shiftX: 0,
         shiftY: portrait ? r.shift + 0.05 : 0.16,
-        light: new THREE.Vector3(0.2, 1.9, this.finaleZ + 2.7),
+        light: new THREE.Vector3(this.portrait ? -1.3 : -2.5, 2.1, this.finaleZ + (this.portrait ? 2.5 : 3.3)),
+        aim: new THREE.Vector3(0.1, 1.0, this.finaleZ + 0.3),
       };
     }
     const p = this.plants[k];
@@ -594,23 +490,25 @@ export class Garden {
         look: new THREE.Vector3(0, 0, z),
         shiftX: stacked ? 0 : p.def.side * 0.4,
         shiftY: r.shift,
-        light: new THREE.Vector3(-0.62, 0.7, z - 0.25),
+        light: new THREE.Vector3(-1.1, 1.75, z + 0.7),
+        aim: new THREE.Vector3(0, 0, z),
       };
     }
     const base = p.def.plinth ?? 0;
     const top = base + p.h - (p.def.sink ?? 0);
     const d = Math.max(
       top / 2 / (tan * r.frac),
-      p.w / 2 / (tan * aspect * (stacked ? 0.86 : 0.45)),
+      p.w / 2 / (tan * aspect * (stacked ? 0.86 - Math.abs(p.def.nudge ?? 0) : 0.45)),
       2.3,
     );
     const x = p.def.side * LANE;
     return {
       pos: new THREE.Vector3(x - p.def.side * (stacked ? 0.12 : 0.3), Math.min(1.25, top * 0.62), z + d),
       look: new THREE.Vector3(x, top * 0.5, z),
-      shiftX: stacked ? 0 : p.def.side * 0.42,
+      shiftX: stacked ? (p.def.nudge ?? 0) : p.def.side * 0.42,
       shiftY: r.shift,
-      light: new THREE.Vector3(x - p.def.side * 0.8, top * 0.66, z + Math.min(1.0, d * 0.35)),
+      light: new THREE.Vector3(x - p.def.side * 0.95, top * 0.86, z + Math.min(1.55, d * 0.46)),
+      aim: new THREE.Vector3(x, top * 0.58, z),
     };
   }
 
@@ -654,24 +552,28 @@ export class Garden {
     this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     this.camera.updateMatrixWorld();
 
-    // Lantaarn: hangt bij de plant, en volgt de muis of vinger
-    const light = new THREE.Vector3(
-      mix(a.light.x, b.light.x, ease),
-      mix(a.light.y, b.light.y, ease),
-      mix(a.light.z, b.light.z, mix(walk, ease, 0.3)),
-    );
-    light.x += Math.sin(time * 0.62) * 0.3 * (1 - this.pointerActive);
-    light.y += Math.sin(time * 0.47 + 1.3) * 0.14 * (1 - this.pointerActive);
+    // De lamp: uit zichzelf schuin voor de bloem, anders waar de muis of vinger is
+    const t = mix(walk, ease, 0.3);
+    const light = new THREE.Vector3(mix(a.light.x, b.light.x, ease), mix(a.light.y, b.light.y, ease), mix(a.light.z, b.light.z, t));
+    const aim = new THREE.Vector3(mix(a.aim.x, b.aim.x, ease), mix(a.aim.y, b.aim.y, ease), mix(a.aim.z, b.aim.z, t));
+    const own = 1 - this.pointerActive;
+    light.x += (Math.sin(time * 0.52) * 0.42 + Math.sin(time * 1.31) * 0.03) * own;
+    light.y += (Math.sin(time * 0.41 + 1.3) * 0.16 + Math.sin(time * 1.7) * 0.015) * own;
+    // Scherpstellen op de bloem waar hij naartoe loopt, zodra de vorige uit beeld raakt
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+    const range = (v: THREE.Vector3) => Math.max(0.9, v.clone().sub(pos).dot(forward));
+    const focus = mix(range(a.aim), range(b.aim), smooth(0.2, 0.55, f));
     if (this.pointerActive > 0.001) {
       const dir = new THREE.Vector3(this.pointerNow.x, this.pointerNow.y, 0.5).unproject(this.camera).sub(pos).normalize();
-      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-      const depth = light.clone().sub(pos).dot(forward);
-      const t = clamp(depth / Math.max(0.2, dir.dot(forward)), 0.6, 12);
-      const at = pos.clone().addScaledVector(dir, t);
-      at.y = Math.max(0.18, at.y);
-      light.lerp(at, this.pointerActive * 0.92);
+      const along = Math.max(0.2, dir.dot(forward));
+      const hand = pos.clone().addScaledVector(dir, (focus * 0.55) / along);
+      hand.y = Math.max(0.3, hand.y + 0.22);
+      const spot = pos.clone().addScaledVector(dir, focus / along);
+      spot.y = Math.max(0.05, spot.y);
+      light.lerp(hand, this.pointerActive);
+      aim.lerp(spot.lerp(aim, 0.4), this.pointerActive);
     }
-    return light;
+    return { light, aim, focus };
   }
 
   // -------------------------------------------------------------- tekenen
@@ -689,43 +591,35 @@ export class Garden {
     const near = Math.round(clamp(p, 0, n - 1));
     for (const k of [near, near + 1, near - 1, near + 2]) this.load(clamp(k, 0, n - 1));
     if (p > n - 3) for (let k = 0; k < n; k++) this.load(k);
+    if (!this.envReady) return; // zonder gras en grond valt er niets te zien; de foto's staan er nog
 
-    const light = this.applyCamera(time);
+    const { light, aim, focus } = this.applyCamera(time);
     const cam = this.camera.position;
     const finale = smooth(n - 0.75, n - 0.1, p);
-    this.shared.uTime.value = time;
-    this.shared.uCam.value.copy(cam);
-    this.shared.uLight.value.copy(light);
-    this.shared.uLightPow.value = this.lit * mix(1.45, 4.6, finale) * (0.96 + 0.04 * Math.sin(time * 7.3) * Math.sin(time * 3.1));
-
-    this.ground.position.set(cam.x, 0, cam.z - 14);
-    this.ground.updateMatrixWorld();
-    this.sky.position.set(cam.x, cam.y + 8, cam.z - 48);
-    const su0 = this.sky.material.uniforms;
-    su0.uGlow.value = finale;
-    // De maan staat altijd ongeveer op dezelfde plek in beeld, ook als het beeld verschoven is
     const gate = 1 - smooth(-0.9, -0.2, p);
-    su0.uMoon.value
+    const { shared } = this;
+    shared.uTime.value = time;
+    shared.uCam.value.copy(cam);
+    shared.uLight.value.copy(light);
+    shared.uAim.value.copy(aim).sub(light).normalize();
+    shared.uCone.value.set(mix(0.93, 0.88, finale), mix(0.56, 0.50, finale));
+    shared.uLightPow.value = this.lit * mix(mix(7.2, 11, gate), 30, finale) * (0.985 + 0.015 * Math.sin(time * 9.3) * Math.sin(time * 4.1));
+    shared.uMoonPow.value = 0.17;
+
+    this.ground.position.set(cam.x, 0, cam.z - 15);
+    this.sky.position.set(cam.x, cam.y + 8, cam.z - 48);
+    // De maan staat altijd ongeveer op dezelfde plek in beeld, ook als het beeld verschoven is
+    shared.uMoon.value
       .set(
-        mix(mix(this.portrait ? -0.1 : -0.2, this.portrait ? -0.13 : -0.4, gate), this.portrait ? 0.07 : 0.16, finale),
-        this.portrait ? mix(0.3, 0.115, finale) : mix(0.2, 0.09, finale),
+        mix(mix(this.portrait ? -0.1 : -0.2, this.portrait ? -0.13 : -0.4, gate), this.portrait ? 0.12 : 0.30, finale),
+        this.portrait ? mix(0.3, 0.150, finale) : mix(0.2, 0.17, finale),
         -0.95,
       )
       .normalize();
-    su0.uMoonSize.value = mix(this.portrait ? 0.034 : 0.032, this.portrait ? 0.036 : 0.046, finale);
-    this.mist.forEach((m, i) => {
-      const L = 14;
-      const zc = cam.z - 1.5;
-      const z = zc - ((((zc - i * (L / 5)) % L) + L) % L);
-      m.position.set(cam.x * 0.5 + Math.sin(i * 2.4) * 1.2, 1.0, z);
-      m.lookAt(cam.x, 1.0, cam.z);
-    });
-    this.lamp.position.copy(light);
-    this.lamp.quaternion.copy(this.camera.quaternion);
-    this.lamp.material.uniforms.uAlpha.value = this.lit * (0.5 + 0.04 * Math.sin(time * 9)) * (1 - finale);
-    this.haze.position.copy(light);
-    this.haze.quaternion.copy(this.camera.quaternion);
-    this.haze.material.uniforms.uAlpha.value = this.lit * mix(0.105, 0.2, finale);
+    shared.uMoonSize.value = mix(this.portrait ? 0.022 : 0.021, this.portrait ? 0.026 : 0.032, finale);
+    const m = shared.uMoon.value.clone().multiplyScalar(40).add(cam).project(this.camera);
+    const { x: W, y: H } = shared.uRes.value;
+    shared.uMoonPx.value.set((m.x * 0.5 + 0.5) * W, (m.y * 0.5 + 0.5) * H, (shared.uMoonSize.value * H) / (2 * this.tan));
 
     let hot = -1;
     let hotR = 0;
@@ -753,9 +647,11 @@ export class Garden {
         pl.mesh.rotation.y = clamp(yaw * 0.55, -0.5, 0.5);
       }
       pl.mesh.renderOrder = 4 + clamp(1 - dz / 30, 0, 1);
-      pl.halo.visible = seen;
-      pl.halo.material.uniforms.uAlpha.value = pl.def.floating && !pl.atFinale ? 0 : 0.085 * smooth(0.1, 0.9, reveal) * passing * this.lit;
-      if (pl.plinth) pl.plinth.visible = dz > 0.3 && dz < 17;
+      for (const m of [pl.depth, pl.caster]) {
+        m.visible = seen && u.uFade.value > 0.6;
+        m.rotation.copy(pl.mesh.rotation);
+      }
+      if (pl.plinth) pl.plinth.visible = (pl.plinth.userData.shade as THREE.Mesh).visible = dz > 0.3 && dz < 17;
       if (reveal > 0.01 && reveal < 0.99 && reveal > hotR && seen) {
         hot = i;
         hotR = reveal;
@@ -774,7 +670,26 @@ export class Garden {
       su.uActive.value = smooth(0.02, 0.15, hotR) * (1 - smooth(0.7, 0.95, hotR));
     } else su.uActive.value = 0;
 
-    this.renderer.render(this.scene, this.camera);
+    // Eerst de schaduwen, gezien vanuit de lamp
+    this.lampCamera.position.copy(light);
+    this.lampCamera.lookAt(aim);
+    this.lampCamera.updateMatrixWorld();
+    shared.uShadowMat.value
+      .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+      .multiply(this.lampCamera.projectionMatrix)
+      .multiply(this.lampCamera.matrixWorldInverse);
+    this.renderer.setRenderTarget(this.shadow);
+    this.renderer.render(this.casters, this.lampCamera);
+    this.photo.render(this.scene, this.camera, {
+      focus,
+      aperture: mix(mix(0.017, 0.006, gate), 0.0025, finale),
+      exposure: 1.3,
+      time,
+    });
+    if (this.shown) return;
+    // Het eerste beeld is klaar: nu pas mogen de foto's plaatsmaken
+    this.shown = true;
+    this.plants.forEach((pl, i) => pl.loaded && this.onPlant?.(i));
   }
 
   private loop = (now: number) => {
@@ -784,6 +699,12 @@ export class Garden {
     this.tune(dt);
     this.frame(dt);
   };
+
+  /** Laatste redmiddel op een traag apparaat: minder gras, daarna met rust laten */
+  private thin(avg: number) {
+    this.pace.done = true;
+    if (avg > 0.034) for (const geo of this.lush) geo.instanceCount = Math.round(geo.instanceCount * 0.45);
+  }
 
   /**
    * Trage telefoon: stap voor stap minder pixels in plaats van haperen. Maakt dat na twee stappen niets
@@ -805,9 +726,9 @@ export class Garden {
     const helped = t.tries > 0 && avg <= t.base * 0.85;
     if (t.tries > 0 && !helped && (t.tries >= 2 || lowest)) {
       this.setSharpness(t.from);
-      t.done = true;
+      this.thin(avg);
     } else if (lowest) {
-      t.done = true;
+      this.thin(avg);
     } else {
       if (t.tries === 0 || helped) {
         t.base = avg;
@@ -838,7 +759,10 @@ export class Garden {
     this.tan = Math.tan((this.camera.fov * Math.PI) / 360);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
-    this.shared.uPx.value = (h * this.dpr) / (2 * this.tan);
+    const W = Math.round(w * this.dpr);
+    const H = Math.round(h * this.dpr);
+    this.photo.resize(W, H);
+    this.shared.uRes.value.set(W, H);
     this.plants.forEach((p, i) => this.place(p, i, p.atFinale));
   }
 
@@ -879,7 +803,7 @@ export class Garden {
   }
 
   get allLoaded() {
-    return this.plants.every((p) => p.loaded);
+    return this.envReady && this.plants.every((p) => p.loaded);
   }
   loadAll() {
     this.plants.forEach((_, i) => this.load(i));
@@ -888,7 +812,12 @@ export class Garden {
   dispose() {
     this.disposed = true;
     this.stop();
-    this.scene.traverse((o) => {
+    Object.values(this.env).forEach((t) => t.value?.dispose());
+    this.shared.uNoise.value.dispose();
+    this.photo.dispose();
+    this.shadow.depthTexture?.dispose();
+    this.shadow.dispose();
+    for (const scene of [this.scene, this.casters]) scene.traverse((o) => {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();
       const mat = m.material as THREE.ShaderMaterial | undefined;
