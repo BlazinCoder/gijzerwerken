@@ -54,6 +54,11 @@ Letterlijk van jou overgenomen (niet vertaald): de ondertitel van het portfolio,
 - NL: Portfolio
 - EN: Portfolio
 
+**Tuin**
+
+- NL: Tuin
+- EN: Garden
+
 **Over Gijs**
 
 - NL: Over Gijs

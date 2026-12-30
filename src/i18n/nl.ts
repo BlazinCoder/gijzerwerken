@@ -39,6 +39,7 @@ export const nl = {
   },
   nav: {
     portfolio: "Portfolio",
+    garden: "Tuin",
     about: "Over Gijs",
     process: "Het proces",
     contact: "Contact",

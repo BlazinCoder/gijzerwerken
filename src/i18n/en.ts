@@ -34,6 +34,7 @@ export const en: Dictionary = {
   },
   nav: {
     portfolio: "Portfolio",
+    garden: "Garden",
     about: "About Gijs",
     process: "The process",
     contact: "Contact",

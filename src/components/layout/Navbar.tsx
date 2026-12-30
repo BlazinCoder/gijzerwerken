@@ -28,6 +28,7 @@ export default function Navbar({ lang }: { lang: Lang }) {
   // Links blijven binnen de taal van de pagina.
   const navLinks = [
     { href: localePath(lang, "/portfolio"), label: dict.nav.portfolio },
+    { href: localePath(lang, "/tuin"), label: dict.nav.garden },
     { href: localePath(lang, "/over"), label: dict.nav.about },
     { href: localePath(lang, "/proces"), label: dict.nav.process },
     { href: localePath(lang, "/contact"), label: dict.nav.contact },
@@ -71,9 +72,9 @@ export default function Navbar({ lang }: { lang: Lang }) {
           </Link>
 
           {/* Rechts: menu (vanaf md), taalknop (altijd zichtbaar), hamburger (onder md) */}
-          <div className="flex items-center gap-3 md:gap-6 lg:gap-8">
+          <div className="flex items-center gap-3 md:gap-5 lg:gap-8">
           {/* Desktop nav; onder lg iets krapper, zodat de taalknop er op 768 px naast past */}
-          <ul className="hidden md:flex items-center gap-5 lg:gap-8">
+          <ul className="hidden md:flex items-center gap-4 lg:gap-8">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
@@ -81,7 +82,7 @@ export default function Navbar({ lang }: { lang: Lang }) {
                   <Link
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`text-sm tracking-widest uppercase transition-colors duration-300 ${
+                    className={`text-sm tracking-wide lg:tracking-widest whitespace-nowrap uppercase transition-colors duration-300 ${
                       isActive
                         ? "text-copper-light drop-shadow-[0_0_8px_rgba(232,168,73,0.6)]"
                         : "text-cream/70 hover:text-copper"
