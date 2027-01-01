@@ -147,7 +147,7 @@ void main() {
   vec3 tint = mix(vec3(0.6), base / max(dot(base, vec3(0.33)), 0.004) * 0.6, 0.7);
   float spec = pow(ndh, 110.0) * 1.5 + pow(ndh, 22.0) * 0.20;
   vec3 col = base * E * (0.24 + diff * 1.18) + tint * spec * E * (0.10 + dot(base, vec3(0.7)));
-  float up = 0.5 + 0.5 * n.y, rim = pow(1.0 - max(dot(n, V), 0.0), 3.0);
+  float up = 0.5 + 0.5 * n.y, rim = pow(max(0.0, 1.0 - max(dot(n, V), 0.0)), 3.0);
   col += base * MOON * uMoonPow * (0.4 + up) + MOON * uMoonPow * rim * up * 0.10;
 
   float heat = smoothstep(0.0, 0.035, s) * exp(-max(s, 0.0) * 6.0) * (1.0 - smoothstep(0.90, 1.0, uReveal)) * step(0.001, uReveal);
@@ -268,7 +268,7 @@ void main() {
     w += (vec2(noise(p * 7.0 + uTime * 0.30), noise(p * 7.0 - uTime * 0.27 + 9.0)) - 0.5) * 0.030;
     w += (vec2(noise(p * 23.0 + uTime * 0.7), noise(p * 23.0 - uTime * 0.6 + 4.0)) - 0.5) * 0.045;
     vec3 wn = normalize(vec3(w.x, 1.0, w.y)), R = reflect(-V, wn); R.y = abs(R.y);
-    float fres = 0.020 + 0.98 * pow(1.0 - max(dot(wn, V), 0.0), 5.0);
+    float fres = 0.020 + 0.98 * pow(max(0.0, 1.0 - max(dot(wn, V), 0.0)), 5.0);
     // troebel water: het licht komt er een stukje in, dus schaduwen vallen erop
     col = vec3(0.0080, 0.0095, 0.0050) * E * (0.5 + 0.5 * fbm(p * 2.2 + 3.0)) + skyAt(R, 0.0) * fres * 2.2;
     float ndh = max(dot(wn, H), 0.0);

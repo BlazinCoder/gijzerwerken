@@ -23,6 +23,8 @@ float cocAt(vec2 uv) {
   float z = uNearFar.x * uNearFar.y / (uNearFar.y - d * (uNearFar.y - uNearFar.x));
   return clamp(uAperture * (z - uFocus) / z, -uMaxBlur.x, uMaxBlur.y);
 }
+/** Een ongeldig beeldpunt zou door onscherpte en gloed een vlek worden: maak het zwart */
+vec3 valid(vec3 c) { return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : c; }
 `;
 
 const half = /* glsl */ `
@@ -33,7 +35,7 @@ void main() {
   vec3 sum = vec3(0.0); float w = 0.0, coc = 0.0, best = 0.0;
   for (int i = 0; i < 4; i++) {
     vec2 o = vUv + (vec2(i & 1, i >> 1) - 0.5) * uTexel;
-    vec3 c = min(texture2D(uMap, o).rgb, vec3(24.0)); float k = 1.0 / (1.0 + max(c.r, max(c.g, c.b))), q = cocAt(o);
+    vec3 c = min(valid(texture2D(uMap, o).rgb), vec3(24.0)); float k = 1.0 / (1.0 + max(c.r, max(c.g, c.b))), q = cocAt(o);
     sum += c * k; w += k; coc += q; if (abs(q) > abs(best) || i == 0) best = q;
   }
   gl_FragColor = vec4(sum / w, best < 0.0 ? best : coc * 0.25);
@@ -96,7 +98,7 @@ void main() {
   vec2 h = 2.0 / uSize;
   vec4 b = 0.25 * (texture2D(uBlurred, vUv + h * vec2(0.5, 1.0)) + texture2D(uBlurred, vUv + h * vec2(-1.0, 0.5)) + texture2D(uBlurred, vUv + h * vec2(-0.5, -1.0)) + texture2D(uBlurred, vUv + h * vec2(1.0, -0.5)));
   float k = max(smoothstep(0.35, 1.30, abs(cocAt(vUv))), smoothstep(0.10, 0.90, b.a));
-  vec3 c = mix(texture2D(uMap, vUv).rgb, b.rgb, k);
+  vec3 c = mix(valid(texture2D(uMap, vUv).rgb), b.rgb, k);
   c += texture2D(uGlow1, vUv).rgb * 0.16 + texture2D(uGlow2, vUv).rgb * 0.13;
   vec2 q = (vUv - 0.5) * vec2(min(1.0, uSize.x / uSize.y), min(1.0, uSize.y / uSize.x) * 0.9 + 0.1);
   c *= uExposure * (1.0 - smoothstep(0.16, 0.95, length(q) * 1.35) * 0.62);
@@ -222,6 +224,17 @@ export class Photo {
     u.uExposure.value = shot.exposure;
     u.uTime.value = shot.time;
     this.pass(this.mats.develop, null);
+  }
+
+  /** Kan dit toestel echt in de HDR-doelen tekenen? Laat de videokaart wachten: één keer vragen, niet per beeld */
+  complete() {
+    const gl = this.renderer.getContext();
+    const ok = [this.main, this.a].every((target) => {
+      this.renderer.setRenderTarget(target);
+      return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    });
+    this.renderer.setRenderTarget(null);
+    return ok;
   }
 
   dispose() {

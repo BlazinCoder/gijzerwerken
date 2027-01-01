@@ -105,6 +105,7 @@ export default function TuinContent({ lang }: { lang: Lang }) {
         photos[i]?.setAttribute("data-in3d", "");
         setMode("3d");
       };
+      garden.onFail = fallBack; // het toestel weigert de 3D-code: terug naar de foto's
       garden.onIgnite = (i) => soundRef.current?.strike(i);
 
       let step = 1;
@@ -180,7 +181,10 @@ export default function TuinContent({ lang }: { lang: Lang }) {
         if (e.pointerType !== "mouse") return;
         aim(e.clientX, e.clientY);
       };
-      const onLeave = () => garden.setPointer(null);
+      // Alleen de muis: een vinger "verlaat" de tuin al bij het loslaten, en daar wacht onTouchEnd juist even
+      const onLeave = (e: PointerEvent) => {
+        if (e.pointerType === "mouse") garden.setPointer(null);
+      };
       const onTouch = (e: TouchEvent) => {
         window.clearTimeout(idle);
         aim(e.touches[0].clientX, e.touches[0].clientY);
@@ -211,6 +215,7 @@ export default function TuinContent({ lang }: { lang: Lang }) {
       root.addEventListener("touchstart", onTouch, { passive: true });
       root.addEventListener("touchmove", onTouch, { passive: true });
       root.addEventListener("touchend", onTouchEnd);
+      root.addEventListener("touchcancel", onTouchEnd); // de browser of het toestel neemt de aanraking over
       root.addEventListener("focusin", onFocus);
       root.addEventListener("focusout", onBlur);
       document.addEventListener("visibilitychange", sync);
@@ -227,6 +232,7 @@ export default function TuinContent({ lang }: { lang: Lang }) {
         root.removeEventListener("touchstart", onTouch);
         root.removeEventListener("touchmove", onTouch);
         root.removeEventListener("touchend", onTouchEnd);
+        root.removeEventListener("touchcancel", onTouchEnd);
         root.removeEventListener("focusin", onFocus);
         root.removeEventListener("focusout", onBlur);
         document.removeEventListener("visibilitychange", sync);

@@ -82,6 +82,8 @@ type Plant = {
   w: number;
   h: number;
   loaded: boolean;
+  /** onPlant is voor deze plant al geroepen */
+  announced: boolean;
   requested: boolean;
   /** Mislukte pogingen, en vanaf wanneer het opnieuw mag */
   failed: number;
@@ -153,7 +155,9 @@ export class Garden {
   private progress = -1;
   private pointer = new THREE.Vector2();
   private pointerNow = new THREE.Vector2();
+  /** Hoeveel de lamp de bezoeker volgt (0 = beweegt uit zichzelf, 1 = in de hand); loopt zacht naar pointerGoal */
   private pointerActive = 0;
+  private pointerGoal = 0;
   private lit = 0;
   private raf = 0;
   private last = 0;
@@ -167,9 +171,14 @@ export class Garden {
   /** Pixels die bezet zijn: de menubalk boven, en per halte het bordje onder (alleen op een staand scherm) */
   private insets: { top: number; bottom: number[] } = { top: 0, bottom: [] };
   private frames = 0;
+  /** Dit toestel weigert een shader: gezien tijdens het tekenen, na dat beeld gemeld met onFail */
+  private broken = false;
+  private failed = false;
 
   /** Plant i is geladen en staat in de tuin */
   onPlant?: (index: number) => void;
+  /** De tuin kan hier niet getekend worden; komt hooguit één keer, daarna tekent hij niets meer */
+  onFail?: () => void;
   /** Voortgang van het opgloeien, voor het geluid: plant i bereikt het vuur */
   onIgnite?: (index: number) => void;
   private ignited = new Set<number>();
@@ -188,6 +197,12 @@ export class Garden {
     this.renderer.setClearColor(0x0a0a0a, 1);
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // garden-post.ts zet zelf om naar sRGB
     this.renderer.autoClear = true;
+    // three.js gooit geen fout bij een geweigerde shader, en schrijft met een eigen functie ook niets meer op
+    this.renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+      this.broken = true;
+      const logs = [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)];
+      console.error("De tuin: shader geweigerd\n" + logs.filter(Boolean).join("\n"));
+    };
     this.dpr = Math.min(window.devicePixelRatio || 1, opts.small ? 1.75 : 1.6);
     this.finaleZ = -(defs.length - 1) * STEP - FINALE_GAP;
 
@@ -315,6 +330,7 @@ export class Garden {
       w,
       h,
       loaded: false,
+      announced: false,
       requested: false,
       failed: 0,
       retryAt: 0,
@@ -423,8 +439,7 @@ export class Garden {
       this.renderer.initTexture(tex);
       const u = p.mesh.material.uniforms;
       if (u.uMap.value && u.uRelief.value) {
-        p.loaded = true;
-        if (this.shown) this.onPlant?.(i);
+        p.loaded = true; // frame() meldt hem na het eerstvolgende goede beeld
       }
     };
     // Slecht bereik: een paar keer opnieuw proberen, steeds met wat meer tijd ertussen
@@ -579,12 +594,15 @@ export class Garden {
   // -------------------------------------------------------------- tekenen
 
   private frame(dt: number) {
+    if (this.disposed || this.failed) return;
     const n = this.defs.length;
     this.clock += dt;
     const time = this.clock;
     this.progress += (this.target - this.progress) * (1 - Math.exp(-dt * 6));
     if (Math.abs(this.target - this.progress) < 0.0004) this.progress = this.target;
     this.pointerNow.lerp(this.pointer, 1 - Math.exp(-dt * 7));
+    this.pointerActive += (this.pointerGoal - this.pointerActive) * (1 - Math.exp(-dt * 5));
+    if (Math.abs(this.pointerGoal - this.pointerActive) < 0.001) this.pointerActive = this.pointerGoal;
     this.lit += (1 - this.lit) * (1 - Math.exp(-dt * 1.1));
 
     const p = this.progress;
@@ -686,10 +704,22 @@ export class Garden {
       exposure: 1.3,
       time,
     });
-    if (this.shown) return;
-    // Het eerste beeld is klaar: nu pas mogen de foto's plaatsmaken
+    // Alleen na het eerste beeld: kan het toestel wel in HDR tekenen?
+    if (!this.shown && !this.photo.complete()) this.broken = true;
+    if (this.broken) return this.fail();
     this.shown = true;
-    this.plants.forEach((pl, i) => pl.loaded && this.onPlant?.(i));
+    // Het beeld is goed: nu pas mogen de foto's plaatsmaken
+    this.plants.forEach((pl, i) => {
+      if (!pl.loaded || pl.announced) return;
+      pl.announced = true;
+      this.onPlant?.(i);
+    });
+  }
+
+  private fail() {
+    this.failed = true;
+    this.stop();
+    this.onFail?.();
   }
 
   private loop = (now: number) => {
@@ -778,11 +808,11 @@ export class Garden {
   setPointer(point: { x: number; y: number } | null) {
     if (point) this.pointer.set(point.x, point.y);
     else this.pointer.set(0, 0);
-    this.pointerActive = point ? 1 : 0;
+    this.pointerGoal = point ? 1 : 0;
   }
 
   start() {
-    if (this.raf || this.disposed) return;
+    if (this.raf || this.disposed || this.failed) return;
     this.last = performance.now();
     this.frames = 0;
     this.pace.sum = this.pace.n = 0;
@@ -797,6 +827,7 @@ export class Garden {
   /** Eén beeld op een vaste plek en tijd (voor tests en stilstaande beelden) */
   renderAt(p: number, time: number) {
     this.progress = this.target = p;
+    this.pointerActive = this.pointerGoal;
     this.lit = 1;
     this.clock = time;
     this.frame(0);
